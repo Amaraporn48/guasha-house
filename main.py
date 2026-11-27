@@ -2603,7 +2603,11 @@ def export_data_sync(token: str, db: Session = Depends(get_db)):
     
     import datetime
     import base64
-    from database import User, Customer, Product, ProductCategory, StockHistory, Document, DocumentItem, Expense, ExpenseCategory, Branch, Banner, Video, SiteSettings, Region
+    from database import (
+        User, Customer, Region, Branch, Product,
+        Document, DocumentItem, Expense, VideoCourse,
+        SlideBanner, SiteSetting, AuditLog
+    )
     
     def serialize_row(row):
         d = {}
@@ -2620,18 +2624,16 @@ def export_data_sync(token: str, db: Session = Depends(get_db)):
     models = {
         "users": User,
         "customers": Customer,
-        "product_categories": ProductCategory,
+        "regions": Region,
+        "branches": Branch,
         "products": Product,
-        "stock_history": StockHistory,
-        "expense_categories": ExpenseCategory,
-        "expenses": Expense,
         "documents": Document,
         "document_items": DocumentItem,
-        "branches": Branch,
-        "banners": Banner,
-        "videos": Video,
-        "site_settings": SiteSettings,
-        "regions": Region
+        "expenses": Expense,
+        "video_courses": VideoCourse,
+        "slide_banners": SlideBanner,
+        "site_settings": SiteSetting,
+        "audit_logs": AuditLog
     }
     
     data = {}
@@ -2652,24 +2654,26 @@ def import_data_sync(token: str, payload: dict, db: Session = Depends(get_db)):
         
     import datetime
     import base64
-    from database import User, Customer, Product, ProductCategory, StockHistory, Document, DocumentItem, Expense, ExpenseCategory, Branch, Banner, Video, SiteSettings, Region
+    from database import (
+        User, Customer, Region, Branch, Product,
+        Document, DocumentItem, Expense, VideoCourse,
+        SlideBanner, SiteSetting, AuditLog
+    )
     from sqlalchemy import text
     
     models = {
         "users": User,
         "customers": Customer,
-        "product_categories": ProductCategory,
+        "regions": Region,
+        "branches": Branch,
         "products": Product,
-        "stock_history": StockHistory,
-        "expense_categories": ExpenseCategory,
-        "expenses": Expense,
         "documents": Document,
         "document_items": DocumentItem,
-        "branches": Branch,
-        "banners": Banner,
-        "videos": Video,
-        "site_settings": SiteSettings,
-        "regions": Region
+        "expenses": Expense,
+        "video_courses": VideoCourse,
+        "slide_banners": SlideBanner,
+        "site_settings": SiteSetting,
+        "audit_logs": AuditLog
     }
     
     counts = {}
@@ -2682,12 +2686,18 @@ def import_data_sync(token: str, payload: dict, db: Session = Depends(get_db)):
             
             clean_dict = {}
             for k, v in r_dict.items():
+                if k not in model.__table__.columns:
+                    continue
+                col_type = str(model.__table__.columns[k].type).upper()
                 if isinstance(v, str) and v.startswith("__bytes__:"):
                     clean_dict[k] = base64.b64decode(v[len("__bytes__:"):])
-                elif ('date' in k or 'at' in k) and isinstance(v, str) and ('T' in v or '-' in v):
-                    try:
-                        clean_dict[k] = datetime.datetime.fromisoformat(v)
-                    except Exception:
+                elif 'DATETIME' in col_type or 'DATE' in col_type:
+                    if isinstance(v, str) and ('T' in v or '-' in v):
+                        try:
+                            clean_dict[k] = datetime.datetime.fromisoformat(v)
+                        except Exception:
+                            clean_dict[k] = v
+                    else:
                         clean_dict[k] = v
                 else:
                     clean_dict[k] = v
