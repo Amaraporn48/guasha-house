@@ -2595,6 +2595,123 @@ def get_available_years(db: Session = Depends(get_db)):
     sorted_years = sorted(list(all_years), key=lambda x: int(x))
     return {"years": sorted_years}
 
+# ----------------- DATA MIGRATION SYNC API -----------------
+@app.get("/api/admin/data-sync/export")
+def export_data_sync(token: str, db: Session = Depends(get_db)):
+    if token != "gh_migration_secret_2026_coolify":
+        raise HTTPException(status_code=403, detail="Forbidden")
+    
+    import datetime
+    import base64
+    from database import User, Customer, Product, ProductCategory, StockHistory, Document, DocumentItem, Expense, ExpenseCategory, Branch, Banner, Video, SiteSettings, Region
+    
+    def serialize_row(row):
+        d = {}
+        for col in row.__table__.columns:
+            val = getattr(row, col.name)
+            if isinstance(val, (datetime.datetime, datetime.date)):
+                d[col.name] = val.isoformat()
+            elif isinstance(val, bytes):
+                d[col.name] = "__bytes__:" + base64.b64encode(val).decode('utf-8')
+            else:
+                d[col.name] = val
+        return d
+
+    models = {
+        "users": User,
+        "customers": Customer,
+        "product_categories": ProductCategory,
+        "products": Product,
+        "stock_history": StockHistory,
+        "expense_categories": ExpenseCategory,
+        "expenses": Expense,
+        "documents": Document,
+        "document_items": DocumentItem,
+        "branches": Branch,
+        "banners": Banner,
+        "videos": Video,
+        "site_settings": SiteSettings,
+        "regions": Region
+    }
+    
+    data = {}
+    for name, model in models.items():
+        try:
+            rows = db.query(model).all()
+            data[name] = [serialize_row(r) for r in rows]
+        except Exception as e:
+            print(f"Error exporting table {name}: {e}")
+            data[name] = []
+        
+    return data
+
+@app.post("/api/admin/data-sync/import")
+def import_data_sync(token: str, payload: dict, db: Session = Depends(get_db)):
+    if token != "gh_migration_secret_2026_coolify":
+        raise HTTPException(status_code=403, detail="Forbidden")
+        
+    import datetime
+    import base64
+    from database import User, Customer, Product, ProductCategory, StockHistory, Document, DocumentItem, Expense, ExpenseCategory, Branch, Banner, Video, SiteSettings, Region
+    from sqlalchemy import text
+    
+    models = {
+        "users": User,
+        "customers": Customer,
+        "product_categories": ProductCategory,
+        "products": Product,
+        "stock_history": StockHistory,
+        "expense_categories": ExpenseCategory,
+        "expenses": Expense,
+        "documents": Document,
+        "document_items": DocumentItem,
+        "branches": Branch,
+        "banners": Banner,
+        "videos": Video,
+        "site_settings": SiteSettings,
+        "regions": Region
+    }
+    
+    counts = {}
+    for name, model in models.items():
+        rows = payload.get(name, [])
+        counts[name] = len(rows)
+        for r_dict in rows:
+            obj_id = r_dict.get('id')
+            existing = db.query(model).filter(model.id == obj_id).first() if obj_id else None
+            
+            clean_dict = {}
+            for k, v in r_dict.items():
+                if isinstance(v, str) and v.startswith("__bytes__:"):
+                    clean_dict[k] = base64.b64decode(v[len("__bytes__:"):])
+                elif ('date' in k or 'at' in k) and isinstance(v, str) and ('T' in v or '-' in v):
+                    try:
+                        clean_dict[k] = datetime.datetime.fromisoformat(v)
+                    except Exception:
+                        clean_dict[k] = v
+                else:
+                    clean_dict[k] = v
+                    
+            if existing:
+                for k, v in clean_dict.items():
+                    setattr(existing, k, v)
+            else:
+                new_obj = model(**clean_dict)
+                db.add(new_obj)
+        db.flush()
+        
+    # Reset postgres sequences for all tables if running on postgresql
+    bind_url = str(db.bind.url) if db.bind else ""
+    if "postgresql" in bind_url:
+        for name in models.keys():
+            try:
+                db.execute(text(f"SELECT setval(pg_get_serial_sequence('{name}', 'id'), coalesce(max(id), 1), max(id) IS NOT null) FROM {name};"))
+            except Exception:
+                pass
+                
+    db.commit()
+    return {"status": "success", "imported_counts": counts}
+
 # ----------------- DASHBOARD API -----------------
 @app.get("/api/dashboard/stats")
 def get_dashboard_stats(
