@@ -383,7 +383,6 @@ def init_db():
             print("✅ Default site settings seeded successfully.")
 
             # Seed default regions if not present
-            from database import Region
             default_regions = [
                 ("กรุงเทพฯ", 0),
                 ("ภาคกลาง", 1),
