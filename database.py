@@ -241,6 +241,76 @@ def init_db():
             except Exception:
                 pass
                 
+        # Auto-migrate production seed data if present and documents table is empty
+        seed_path = os.path.join(os.path.dirname(__file__), "railway_backup_latest.json")
+        if os.path.exists(seed_path):
+            try:
+                seed_db = SessionLocal()
+                if seed_db.query(Document).count() == 0:
+                    import json
+                    import base64
+                    with open(seed_path, 'r', encoding='utf-8') as f:
+                        payload = json.load(f)
+                    
+                    models = {
+                        "users": User,
+                        "customers": Customer,
+                        "regions": Region,
+                        "branches": Branch,
+                        "products": Product,
+                        "documents": Document,
+                        "document_items": DocumentItem,
+                        "expenses": Expense,
+                        "video_courses": VideoCourse,
+                        "slide_banners": SlideBanner,
+                        "site_settings": SiteSetting,
+                        "audit_logs": AuditLog
+                    }
+                    
+                    for name, model in models.items():
+                        rows = payload.get(name, [])
+                        for r_dict in rows:
+                            obj_id = r_dict.get('id')
+                            existing = seed_db.query(model).filter(model.id == obj_id).first() if obj_id else None
+                            
+                            clean_dict = {}
+                            for k, v in r_dict.items():
+                                if k not in model.__table__.columns:
+                                    continue
+                                col_type = str(model.__table__.columns[k].type).upper()
+                                if isinstance(v, str) and v.startswith("__bytes__:"):
+                                    clean_dict[k] = base64.b64decode(v[len("__bytes__:"):])
+                                elif 'DATETIME' in col_type or 'DATE' in col_type:
+                                    if isinstance(v, str) and ('T' in v or '-' in v):
+                                        try:
+                                            clean_dict[k] = datetime.datetime.fromisoformat(v)
+                                        except Exception:
+                                            clean_dict[k] = v
+                                    else:
+                                        clean_dict[k] = v
+                                else:
+                                    clean_dict[k] = v
+                                    
+                            if existing:
+                                for k, v in clean_dict.items():
+                                    setattr(existing, k, v)
+                            else:
+                                new_obj = model(**clean_dict)
+                                seed_db.add(new_obj)
+                        seed_db.flush()
+                        
+                    if is_pg:
+                        for name in models.keys():
+                            try:
+                                seed_db.execute(text(f"SELECT setval(pg_get_serial_sequence('{name}', 'id'), coalesce(max(id), 1), max(id) IS NOT null) FROM {name};"))
+                            except Exception:
+                                pass
+                    seed_db.commit()
+                    print("✅ Successfully auto-migrated full seed data into database!")
+                seed_db.close()
+            except Exception as e:
+                print(f"Notice during seed migration: {e}")
+
         # Seed default admin user only if users table is empty
         db = SessionLocal()
         try:
