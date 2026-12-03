@@ -4308,6 +4308,47 @@ def convert_to_embed_url(url: str) -> str:
         
     return url
 
+def _download_thumbnail_as_data_uri(img_url: str, referer: str = "") -> str:
+    """Download a remote thumbnail image and return a persistent compressed data URI so signed CDN links never expire."""
+    if not img_url or not img_url.startswith("http"):
+        return ""
+    import urllib.request, ssl
+    try:
+        ctx = ssl.create_default_context()
+        ctx.check_hostname = False
+        ctx.verify_mode = ssl.CERT_NONE
+        headers = {
+            "User-Agent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36",
+            "Accept": "image/avif,image/webp,image/apng,image/*,*/*;q=0.8",
+        }
+        if referer:
+            headers["Referer"] = referer
+        req = urllib.request.Request(img_url, headers=headers)
+        with urllib.request.urlopen(req, context=ctx, timeout=8) as resp:
+            raw = resp.read()
+            ctype = (resp.headers.get("Content-Type") or "image/jpeg").split(";")[0].strip().lower()
+            if not raw or len(raw) < 200:
+                return ""
+            if not ctype.startswith("image/"):
+                ctype = "image/jpeg"
+            # Compress large images to keep DB fast & lightweight
+            if Image is not None and len(raw) > 250 * 1024:
+                try:
+                    img = Image.open(io.BytesIO(raw))
+                    if img.mode in ("RGBA", "P"):
+                        img = img.convert("RGB")
+                    img.thumbnail((800, 800), Image.Resampling.LANCZOS)
+                    out = io.BytesIO()
+                    img.save(out, format="JPEG", quality=82, optimize=True)
+                    raw = out.getvalue()
+                    ctype = "image/jpeg"
+                except Exception:
+                    pass
+            b64 = base64.b64encode(raw).decode("utf-8")
+            return f"data:{ctype};base64,{b64}"
+    except Exception:
+        return ""
+
 def fetch_video_metadata(video_url: str) -> dict:
     meta = {"thumbnail_url": "", "title": ""}
     if not video_url:
@@ -4321,35 +4362,71 @@ def fetch_video_metadata(video_url: str) -> dict:
         meta["thumbnail_url"] = f"https://img.youtube.com/vi/{vid}/hqdefault.jpg"
         return meta
         
-    # 2. TikTok oEmbed thumbnail & title
+    # 2. TikTok thumbnail & title (HTML rehydration JSON + oEmbed fallback)
     if "tiktok.com" in video_url:
         import urllib.request, urllib.parse, ssl, json
+        ctx = ssl.create_default_context()
+        ctx.check_hostname = False
+        ctx.verify_mode = ssl.CERT_NONE
+        chrome_headers = {
+            "User-Agent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36",
+            "Accept-Language": "en-US,en;q=0.9",
+        }
+        target_url = video_url
         try:
-            target_url = video_url
             if "vt.tiktok.com" in target_url or "vm.tiktok.com" in target_url or "/t/" in target_url:
-                ctx_r = ssl.create_default_context()
-                ctx_r.check_hostname = False
-                ctx_r.verify_mode = ssl.CERT_NONE
-                r_req = urllib.request.Request(target_url, headers={"User-Agent": "Mozilla/5.0"})
-                with urllib.request.urlopen(r_req, context=ctx_r, timeout=3) as r_resp:
-                    target_url = r_resp.geturl().split("?")[0]
-                    
-            ctx = ssl.create_default_context()
-            ctx.check_hostname = False
-            ctx.verify_mode = ssl.CERT_NONE
-            api_url = f"https://www.tiktok.com/oembed?url={urllib.parse.quote(target_url, safe='')}"
-            req = urllib.request.Request(api_url, headers={
-                "User-Agent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36"
-            })
-            with urllib.request.urlopen(req, context=ctx, timeout=4) as resp:
-                data = json.loads(resp.read().decode())
-                if data.get("thumbnail_url"):
-                    meta["thumbnail_url"] = data["thumbnail_url"]
-                if data.get("title"):
-                    meta["title"] = data["title"]
+                r_req = urllib.request.Request(target_url, headers=chrome_headers)
+                with urllib.request.urlopen(r_req, context=ctx, timeout=6) as r_resp:
+                    target_url = r_resp.geturl()
         except Exception:
             pass
-            
+        clean_url = target_url.split("?")[0]
+        cover_url = ""
+
+        # Primary: Parse TikTok page HTML (__UNIVERSAL_DATA_FOR_REHYDRATION__)
+        try:
+            page_req = urllib.request.Request(clean_url, headers=chrome_headers)
+            with urllib.request.urlopen(page_req, context=ctx, timeout=8) as resp:
+                html = resp.read().decode("utf-8", errors="ignore")
+            m = re.search(r'<script[^>]+id="__UNIVERSAL_DATA_FOR_REHYDRATION__"[^>]*>(.*?)</script>', html, re.S)
+            if m:
+                udata = json.loads(m.group(1))
+                scope = udata.get("__DEFAULT_SCOPE__", {})
+                item = scope.get("webapp.video-detail", {}).get("itemInfo", {}).get("itemStruct", {})
+                video_obj = item.get("video", {})
+                cover_url = video_obj.get("originCover") or video_obj.get("cover") or video_obj.get("dynamicCover") or ""
+                if item.get("desc"):
+                    meta["title"] = item.get("desc", "").strip()
+            if not cover_url:
+                og_m = re.search(r'property="og:image"[^>]*content="([^"]+)"', html)
+                if og_m:
+                    cover_url = og_m.group(1)
+            if not cover_url:
+                cov_m = re.search(r'"(?:originCover|cover)"\s*:\s*"(https?:[^"]+)"', html)
+                if cov_m:
+                    cover_url = cov_m.group(1).replace("\\u002F", "/").replace("\\/", "/")
+        except Exception:
+            pass
+
+        # Fallback: TikTok oEmbed API
+        if not cover_url or not meta["title"]:
+            try:
+                api_url = f"https://www.tiktok.com/oembed?url={urllib.parse.quote(clean_url, safe='')}"
+                req = urllib.request.Request(api_url, headers=chrome_headers)
+                with urllib.request.urlopen(req, context=ctx, timeout=5) as resp:
+                    data = json.loads(resp.read().decode())
+                    if not cover_url and data.get("thumbnail_url"):
+                        cover_url = data["thumbnail_url"]
+                    if not meta["title"] and data.get("title"):
+                        meta["title"] = data["title"]
+            except Exception:
+                pass
+
+        # Download & embed cover as persistent Data URI so TikTok's signed CDN link never expires
+        if cover_url:
+            persisted = _download_thumbnail_as_data_uri(cover_url, referer="https://www.tiktok.com/")
+            meta["thumbnail_url"] = persisted or cover_url
+
     return meta
 
 @app.get("/api/videos/extract-meta")
@@ -4672,6 +4749,29 @@ def update_admin_settings(payload: SiteSettingsUpdate, request: Request, db: Ses
     rows = db.query(SiteSetting).all()
     return {"success": True, "message": "บันทึกการตั้งค่าเว็บไซต์สำเร็จ", "settings": {row.key: row.value for row in rows}}
 
+def _backfill_missing_tiktok_thumbnails():
+    try:
+        from database import SessionLocal
+        db = SessionLocal()
+        try:
+            videos = db.query(VideoCourse).all()
+            updated = 0
+            for v in videos:
+                if v.video_url and "tiktok.com" in v.video_url:
+                    cur_thumb = (v.thumbnail_url or "").strip()
+                    if not cur_thumb or "tiktokcdn.com" in cur_thumb:
+                        meta = fetch_video_metadata(v.video_url)
+                        if meta.get("thumbnail_url"):
+                            v.thumbnail_url = meta["thumbnail_url"]
+                            db.commit()
+                            updated += 1
+            if updated:
+                print(f"✅ Backfilled {updated} TikTok video thumbnail(s) permanently.")
+        finally:
+            db.close()
+    except Exception as e:
+        print("TikTok thumbnail backfill notice:", e)
+
 @app.on_event("startup")
 def startup_resequence_all():
     try:
@@ -4684,6 +4784,11 @@ def startup_resequence_all():
         print("✅ Automatically resequenced all documents and expenses by date on startup.")
     except Exception as e:
         print("Startup resequence notice:", e)
+    try:
+        import threading
+        threading.Thread(target=_backfill_missing_tiktok_thumbnails, daemon=True).start()
+    except Exception:
+        pass
 
 if __name__ == "__main__":
     import uvicorn

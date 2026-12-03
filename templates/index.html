@@ -2717,8 +2717,9 @@
                 <div class="space-y-2 bg-white p-3.5 rounded-xl border border-beige">
                     <div class="flex items-center justify-between">
                         <label class="block text-xs font-semibold text-charcoal">รูปภาพหน้าปกคลิป (Cover / Thumbnail)</label>
-                        <button type="button" @click="autoDetectThumbnail()" class="text-[10px] text-gold-dark hover:underline font-semibold flex items-center gap-1">
-                            <span>🔄 ดึงภาพหน้าปกอัตโนมัติ</span>
+                        <button type="button" @click="autoDetectThumbnail(true)" :disabled="fetchingThumb" class="text-[10px] text-gold-dark hover:underline font-semibold flex items-center gap-1 disabled:opacity-50">
+                            <span x-show="!fetchingThumb">🔄 ดึงภาพหน้าปกอัตโนมัติ</span>
+                            <span x-show="fetchingThumb" style="display:none;">⏳ กำลังดึงภาพหน้าปก...</span>
                         </button>
                     </div>
                     
@@ -4215,6 +4216,7 @@
                 savingExpense: false,
                 savingRestock: false,
                 savingVideo: false,
+                fetchingThumb: false,
                 savingBanner: false,
                 uploadingBannerImage: false,
                 savingSettings: false,
@@ -6130,28 +6132,39 @@
                     }
                     return '';
                 },
-                autoDetectThumbnail() {
+                autoDetectThumbnail(force = false) {
                     const url = (this.videoModal.video_url || '').trim();
                     if (!url) return;
                     const ytMatch = url.match(/(?:youtube\.com\/(?:watch\?v=|shorts\/|embed\/)|youtu\.be\/(?:shorts\/)?)([^?&/]+)/i);
                     if (ytMatch && ytMatch[1]) {
-                        if (!this.videoModal.thumbnail_url) {
+                        if (force || !this.videoModal.thumbnail_url) {
                             this.videoModal.thumbnail_url = `https://img.youtube.com/vi/${ytMatch[1]}/hqdefault.jpg`;
+                            if (force) this.showToast('ดึงภาพหน้าปก YouTube สำเร็จ');
                         }
                         return;
                     }
                     if (url.includes('tiktok.com')) {
-                        fetch(`/api/videos/extract-meta?url=${encodeURIComponent(url)}`)
+                        if (this.fetchingThumb) return;
+                        this.fetchingThumb = true;
+                        fetch(`/api/videos/extract-meta?url=${encodeURIComponent(url)}`, { cache: 'no-store' })
                             .then(res => res.json())
                             .then(data => {
-                                if (data.thumbnail_url && !this.videoModal.thumbnail_url) {
+                                if (data.thumbnail_url && (force || !this.videoModal.thumbnail_url)) {
                                     this.videoModal.thumbnail_url = data.thumbnail_url;
+                                    if (force) this.showToast('ดึงภาพหน้าปก TikTok สำเร็จ');
+                                } else if (force && !data.thumbnail_url) {
+                                    this.showToast('ไม่สามารถดึงหน้าปกจากลิงก์นี้ได้ ลองกดอัปโหลดรูปเองครับ');
                                 }
                                 if (data.title && !this.videoModal.title) {
                                     this.videoModal.title = data.title;
                                 }
                             })
-                            .catch(() => {});
+                            .catch(() => {
+                                if (force) this.showToast('เกิดข้อผิดพลาดในการดึงภาพหน้าปก');
+                            })
+                            .finally(() => {
+                                this.fetchingThumb = false;
+                            });
                     }
                 },
                 async uploadVideoThumbnail(event) {
