@@ -4408,7 +4408,22 @@ def fetch_video_metadata(video_url: str) -> dict:
         except Exception:
             pass
 
-        # Fallback: TikTok oEmbed API
+        # Fallback 1: Public TikTok metadata API (works reliably from datacenter/VPS IPs)
+        if not cover_url or not meta["title"]:
+            try:
+                tikwm_url = f"https://www.tikwm.com/api/?url={urllib.parse.quote(clean_url, safe='')}"
+                t_req = urllib.request.Request(tikwm_url, headers=chrome_headers)
+                with urllib.request.urlopen(t_req, context=ctx, timeout=8) as t_resp:
+                    tdata = json.loads(t_resp.read().decode("utf-8", errors="ignore"))
+                    d_obj = tdata.get("data") or {}
+                    if not cover_url:
+                        cover_url = d_obj.get("origin_cover") or d_obj.get("cover") or d_obj.get("ai_dynamic_cover") or ""
+                    if not meta["title"] and d_obj.get("title"):
+                        meta["title"] = str(d_obj.get("title")).strip()
+            except Exception as e:
+                print(f"tikwm fallback notice: {e}")
+
+        # Fallback 2: TikTok oEmbed API
         if not cover_url or not meta["title"]:
             try:
                 api_url = f"https://www.tiktok.com/oembed?url={urllib.parse.quote(clean_url, safe='')}"
@@ -4751,6 +4766,13 @@ def update_admin_settings(payload: SiteSettingsUpdate, request: Request, db: Ses
 
 def _backfill_missing_tiktok_thumbnails():
     try:
+        import time, fcntl
+        lock_file = open("/tmp/guasha_tiktok_backfill.lock", "w")
+        try:
+            fcntl.flock(lock_file, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        except BlockingIOError:
+            lock_file.close()
+            return
         from database import SessionLocal
         db = SessionLocal()
         try:
@@ -4759,16 +4781,18 @@ def _backfill_missing_tiktok_thumbnails():
             for v in videos:
                 if v.video_url and "tiktok.com" in v.video_url:
                     cur_thumb = (v.thumbnail_url or "").strip()
-                    if not cur_thumb or "tiktokcdn.com" in cur_thumb:
+                    if not cur_thumb or "tiktokcdn" in cur_thumb:
                         meta = fetch_video_metadata(v.video_url)
                         if meta.get("thumbnail_url"):
                             v.thumbnail_url = meta["thumbnail_url"]
                             db.commit()
                             updated += 1
+                        time.sleep(1.5)
             if updated:
                 print(f"✅ Backfilled {updated} TikTok video thumbnail(s) permanently.")
         finally:
             db.close()
+            lock_file.close()
     except Exception as e:
         print("TikTok thumbnail backfill notice:", e)
 
