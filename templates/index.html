@@ -6107,7 +6107,7 @@
                 fetchVideos() {
                     let url = `/api/videos?category=${encodeURIComponent(this.videoCategoryFilter)}`;
                     if (this.videoSearchQuery) url += `&query=${encodeURIComponent(this.videoSearchQuery)}`;
-                    fetch(url)
+                    fetch(url, { cache: 'no-store' })
                     .then(res => res.json())
                     .then(data => {
                         this.videos = data || [];
@@ -6204,14 +6204,18 @@
                 },
                 deleteVideo(v) {
                     if (!confirm(`คุณต้องการลบคลิปการสอน "${v.title}" ใช่หรือไม่?`)) return;
-                    fetch(`/api/videos/${v.id}`, { method: 'DELETE' })
+                    fetch(`/api/videos/${v.id}`, { method: 'DELETE', cache: 'no-store' })
                     .then(res => res.json())
                     .then(data => {
                         if (data.success) {
+                            this.videos = this.videos.filter(item => item.id !== v.id);
                             this.showToast('ลบคลิปการสอนสำเร็จ');
                             this.fetchVideos();
+                        } else {
+                            alert(data.detail || 'ไม่สามารถลบคลิปการสอนได้');
                         }
-                    });
+                    })
+                    .catch(() => alert('เกิดข้อผิดพลาดในการเชื่อมต่อเพื่อลบคลิปการสอน'));
                 },
                 openPlayVideoModal(v) {
                     this.playVideoModal = { open: true, title: v.title, embed_url: v.embed_url, video_url: v.video_url, instructor: v.instructor, duration: v.duration, description: v.description, category: v.category };

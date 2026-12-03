@@ -109,8 +109,8 @@ async def add_security_and_cache_headers(request: Request, call_next):
     if "Cache-Control" not in response.headers:
         if path.startswith("/static/"):
             response.headers["Cache-Control"] = "public, max-age=86400"
-        elif request.method == "GET" and path in PUBLIC_CACHE_API_PATHS:
-            response.headers["Cache-Control"] = "public, max-age=60"
+        elif path.startswith("/api/"):
+            response.headers["Cache-Control"] = "no-store, no-cache, must-revalidate"
     return response
 
 @app.exception_handler(StarletteHTTPException)
