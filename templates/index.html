@@ -4004,7 +4004,18 @@
 
                     <!-- Payee Information -->
                     <div class="bg-gray-50 p-3 rounded-lg border border-gray-200 space-y-1 text-xs">
-                        <div class="text-[9px] font-bold text-gray-400 uppercase tracking-wider mb-0.5">ข้อมูลผู้รับเงิน / PAYEE INFORMATION</div>
+                        <div class="flex items-center justify-between gap-2 mb-0.5">
+                            <div class="text-[9px] font-bold text-gray-400 uppercase tracking-wider">ข้อมูลผู้รับเงิน / PAYEE INFORMATION</div>
+                            <div class="flex items-center gap-2.5 text-[10px] font-semibold">
+                                <span class="text-gray-500 font-bold">การชำระเงิน:</span>
+                                <span :class="(!viewExpenseModal.exp || (viewExpenseModal.exp.payment_method || 'transfer') !== 'cash') ? 'text-gray-900' : 'text-gray-400'">
+                                    <span x-text="(!viewExpenseModal.exp || (viewExpenseModal.exp.payment_method || 'transfer') !== 'cash') ? '☑' : '☐'"></span> โอนเงิน
+                                </span>
+                                <span :class="(viewExpenseModal.exp && viewExpenseModal.exp.payment_method === 'cash') ? 'text-gray-900' : 'text-gray-400'">
+                                    <span x-text="(viewExpenseModal.exp && viewExpenseModal.exp.payment_method === 'cash') ? '☑' : '☐'"></span> เงินสด
+                                </span>
+                            </div>
+                        </div>
                         <div><span class="font-bold text-gray-700">จ่ายให้แก่:</span> <span class="font-bold text-gray-900 text-sm" x-text="viewExpenseModal.exp ? (viewExpenseModal.exp.pay_to || '-') : '-'"></span></div>
                         <div><span class="font-bold text-gray-700">ที่อยู่:</span> <span class="text-gray-800" x-text="viewExpenseModal.exp ? (viewExpenseModal.exp.address || '-') : '-'"></span></div>
                         <div x-show="viewExpenseModal.exp && viewExpenseModal.exp.tax_id"><span class="font-bold text-gray-700">เลขผู้เสียภาษี:</span> <span class="font-mono text-gray-800" x-text="viewExpenseModal.exp ? viewExpenseModal.exp.tax_id : ''"></span></div>
