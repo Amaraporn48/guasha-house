@@ -25,7 +25,7 @@ from sqlalchemy import text, and_, or_, func
 from sqlalchemy.exc import IntegrityError
 
 import json
-from database import engine, SessionLocal, init_db, User, Customer, Product, Document, DocumentItem, Expense, Branch, VideoCourse, AuditLog, SlideBanner, SiteSetting
+from database import engine, SessionLocal, init_db, User, Customer, Vendor, Product, Document, DocumentItem, Expense, Branch, VideoCourse, AuditLog, SlideBanner, SiteSetting
 
 def safe_migrate_columns():
     is_pg = "postgresql" in str(engine.url).lower()
@@ -1295,6 +1295,115 @@ def delete_customer(customer_id: int, request: Request, db: Session = Depends(ge
         db.rollback()
         print(f"Error deleting customer: {e}")
         raise HTTPException(status_code=500, detail="เกิดข้อผิดพลาดในการลบข้อมูลลูกค้า")
+
+# ----------------- VENDORS / SUPPLIERS API -----------------
+class VendorSchema(BaseModel):
+    name: str
+    address: Optional[str] = ""
+    tax_id: Optional[str] = ""
+    phone: Optional[str] = ""
+    email: Optional[str] = ""
+    default_category: Optional[str] = ""
+    notes: Optional[str] = ""
+
+@app.get("/api/vendors")
+def list_vendors(db: Session = Depends(get_db), current_user: User = Depends(get_current_user)):
+    return db.query(Vendor).order_by(Vendor.name.asc()).all()
+
+@app.post("/api/vendors")
+def create_vendor(vendor: VendorSchema, request: Request, db: Session = Depends(get_db), current_user: User = Depends(get_current_user)):
+    clean_name = (vendor.name or "").strip()
+    if not clean_name:
+        raise HTTPException(status_code=400, detail="กรุณาระบุชื่อร้านค้า / เจ้าหนี้")
+    existing = db.query(Vendor).filter(Vendor.name == clean_name).first()
+    if existing:
+        raise HTTPException(status_code=400, detail="มีร้านค้า / เจ้าหนี้ชื่อนี้อยู่ในระบบแล้ว")
+
+    new_vendor = Vendor(
+        name=clean_name,
+        address=(vendor.address or "").strip(),
+        tax_id=(vendor.tax_id or "").strip(),
+        phone=(vendor.phone or "").strip(),
+        email=(vendor.email or "").strip(),
+        default_category=(vendor.default_category or "").strip(),
+        notes=(vendor.notes or "").strip()
+    )
+    db.add(new_vendor)
+    db.commit()
+    db.refresh(new_vendor)
+
+    create_audit_log(
+        db=db,
+        action="CREATE_VENDOR",
+        target_type="vendor",
+        target_id=str(new_vendor.id),
+        result="success",
+        details=json.dumps({"name": new_vendor.name, "tax_id": new_vendor.tax_id}),
+        user=current_user,
+        request=request
+    )
+    return new_vendor
+
+@app.put("/api/vendors/{vendor_id}")
+def update_vendor(vendor_id: int, vendor: VendorSchema, request: Request, db: Session = Depends(get_db), current_user: User = Depends(get_current_user)):
+    v = db.query(Vendor).filter(Vendor.id == vendor_id).first()
+    if not v:
+        raise HTTPException(status_code=404, detail="ไม่พบข้อมูลร้านค้า / เจ้าหนี้")
+
+    clean_name = (vendor.name or "").strip()
+    if not clean_name:
+        raise HTTPException(status_code=400, detail="กรุณาระบุชื่อร้านค้า / เจ้าหนี้")
+    dup = db.query(Vendor).filter(Vendor.name == clean_name, Vendor.id != vendor_id).first()
+    if dup:
+        raise HTTPException(status_code=400, detail="มีร้านค้า / เจ้าหนี้ชื่อนี้อยู่ในระบบแล้ว")
+
+    v.name = clean_name
+    v.address = (vendor.address or "").strip()
+    v.tax_id = (vendor.tax_id or "").strip()
+    v.phone = (vendor.phone or "").strip()
+    v.email = (vendor.email or "").strip()
+    v.default_category = (vendor.default_category or "").strip()
+    v.notes = (vendor.notes or "").strip()
+    db.commit()
+    db.refresh(v)
+
+    create_audit_log(
+        db=db,
+        action="UPDATE_VENDOR",
+        target_type="vendor",
+        target_id=str(v.id),
+        result="success",
+        details=json.dumps({"name": v.name}),
+        user=current_user,
+        request=request
+    )
+    return v
+
+@app.delete("/api/vendors/{vendor_id}")
+def delete_vendor(vendor_id: int, request: Request, db: Session = Depends(get_db), current_user: User = Depends(get_current_user)):
+    v = db.query(Vendor).filter(Vendor.id == vendor_id).first()
+    if not v:
+        raise HTTPException(status_code=404, detail="ไม่พบข้อมูลร้านค้า / เจ้าหนี้")
+
+    deleted_name = v.name
+    try:
+        db.delete(v)
+        db.commit()
+        create_audit_log(
+            db=db,
+            action="DELETE_VENDOR",
+            target_type="vendor",
+            target_id=str(vendor_id),
+            result="success",
+            details=json.dumps({"deleted_name": deleted_name}),
+            user=current_user,
+            request=request
+        )
+        return {"success": True, "message": "ลบข้อมูลร้านค้า / เจ้าหนี้สำเร็จ"}
+    except Exception as e:
+        db.rollback()
+        print(f"Error deleting vendor: {e}")
+        raise HTTPException(status_code=500, detail="เกิดข้อผิดพลาดในการลบข้อมูลร้านค้า / เจ้าหนี้")
 
 # ----------------- PRODUCT API -----------------
 class ProductSchema(BaseModel):

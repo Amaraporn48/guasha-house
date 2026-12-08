@@ -151,6 +151,17 @@
                         <svg class="w-5 h-5 text-gray-500 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
                         <span x-show="!sidebarCollapsed" x-transition.opacity class="truncate">บันทึกรายจ่าย / Expenses</span>
                     </a>
+
+                    <a href="#" @click.prevent="setView('vendors')" 
+                       title="ข้อมูลร้านค้า / เจ้าหนี้ (Vendors)"
+                       :class="[
+                          activeView === 'vendors' ? 'bg-beige border-gold text-charcoal font-semibold shadow-sm' : 'text-gray-600 hover:bg-cream border-transparent',
+                          sidebarCollapsed ? 'justify-center px-2 py-3.5' : 'justify-start px-4 py-3'
+                       ]"
+                       class="flex items-center gap-3.5 rounded-xl text-sm transition-all duration-200 border-l-4">
+                        <svg class="w-5 h-5 text-gray-500 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4"/></svg>
+                        <span x-show="!sidebarCollapsed" x-transition.opacity class="truncate">ข้อมูลร้านค้า / เจ้าหนี้</span>
+                    </a>
                 </div>
 
                 <!-- Group 4: SETTINGS -->
@@ -1576,6 +1587,50 @@
                 </div>
             </div>
 
+            <!-- 5.5. VENDORS / SUPPLIERS VIEW -->
+            <div x-show="activeView === 'vendors'" class="space-y-6">
+                <div class="flex flex-col sm:flex-row justify-between items-stretch sm:items-center gap-3 bg-white p-6 border border-beige rounded-2xl shadow-sm">
+                    <div class="max-w-md w-full">
+                        <input type="text" x-model="vendorQuery" placeholder="ค้นหาชื่อร้านค้า / เจ้าหนี้ / เลขผู้เสียภาษี..." 
+                               class="w-full bg-cream border border-beige rounded-xl px-4 py-2.5 text-xs focus-gold">
+                    </div>
+                    <button @click="openVendorModal()" class="bg-charcoal hover:bg-gold-dark text-white text-xs font-semibold px-5 py-3 rounded-xl transition uppercase tracking-widest">
+                        + เพิ่มร้านค้า / เจ้าหนี้ (Add Vendor)
+                    </button>
+                </div>
+
+                <div x-show="filteredVendors().length === 0" class="bg-white border border-beige rounded-2xl p-10 text-center text-xs text-gray-400">
+                    ยังไม่มีข้อมูลร้านค้า / เจ้าหนี้ ที่ตรงกับการค้นหา — กดปุ่ม "+ เพิ่มร้านค้า / เจ้าหนี้" เพื่อเริ่มต้นบันทึกได้เลยครับ
+                </div>
+
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                    <template x-for="v in filteredVendors()" :key="v.id">
+                        <div class="bg-white border border-beige rounded-2xl p-6 shadow-sm hover:shadow-md transition space-y-4">
+                            <div class="flex justify-between items-start gap-3">
+                                <div>
+                                    <div class="flex items-center gap-2 flex-wrap">
+                                        <h4 class="text-sm font-bold text-charcoal" x-text="v.name"></h4>
+                                        <span x-show="v.default_category" class="bg-beige text-gold-dark text-[10px] font-bold px-2 py-0.5 rounded-full" x-text="v.default_category"></span>
+                                    </div>
+                                    <p class="text-xs text-gray-500 font-medium mt-1">Tax ID: <span class="font-mono" x-text="v.tax_id || '-'"></span></p>
+                                </div>
+                                <div class="flex gap-2 flex-shrink-0">
+                                    <button @click="openVendorModal(v)" class="text-xs text-blue-600 hover:underline">แก้ไข</button>
+                                    <button @click="deleteVendor(v.id)" class="text-xs text-red-600 hover:underline">ลบ</button>
+                                </div>
+                            </div>
+                            
+                            <div class="text-xs space-y-1 text-gray-600 border-t border-beige pt-3">
+                                <p><span class="font-semibold">ที่อยู่:</span> <span x-text="v.address || '-'"></span></p>
+                                <p><span class="font-semibold">โทร:</span> <span x-text="v.phone || '-'"></span></p>
+                                <p><span class="font-semibold">อีเมล:</span> <span x-text="v.email || '-'"></span></p>
+                                <p x-show="v.notes"><span class="font-semibold">หมายเหตุ / บัญชี:</span> <span class="whitespace-pre-line" x-text="v.notes"></span></p>
+                            </div>
+                        </div>
+                    </template>
+                </div>
+            </div>
+
             <!-- 6. PRODUCTS VIEW -->
             <div x-show="activeView === 'products'" class="space-y-6">
                 <div class="flex justify-between items-center bg-white p-6 border border-beige rounded-2xl shadow-sm">
@@ -2880,6 +2935,76 @@
         </div>
     </div>
 
+    <!-- Vendor Modal Form -->
+    <div x-show="vendorModal.open" class="fixed inset-0 bg-black/40 flex items-center justify-center p-4 z-[60] no-print" x-transition style="display:none;">
+        <div class="bg-white border border-beige rounded-2xl max-w-lg w-full shadow-2xl overflow-hidden relative max-h-[90vh] flex flex-col">
+            <div class="p-6 border-b border-beige flex items-center justify-between flex-shrink-0">
+                <h3 class="text-sm font-bold tracking-wider text-charcoal uppercase" x-text="vendorModal.id ? 'แก้ไขข้อมูลร้านค้า / เจ้าหนี้ (Edit Vendor)' : 'เพิ่มร้านค้า / เจ้าหนี้ใหม่ (Add Vendor)'"></h3>
+                <button @click="vendorModal.open = false" class="text-gray-400 hover:text-gray-600 text-xl font-bold">&times;</button>
+            </div>
+            
+            <form @submit.prevent="saveVendorFromModal()" class="p-6 space-y-4 overflow-y-auto flex-1">
+                <div>
+                    <label class="block text-xs font-semibold text-gray-500 uppercase tracking-wider mb-1">ชื่อร้านค้า / เจ้าหนี้ (บุคคล / บริษัท) *</label>
+                    <input type="text" x-model="vendorModal.name" required placeholder="เช่น ร้านขายกัวซา, บริษัทขนส่ง, โรงงานครีม..."
+                           class="w-full bg-cream border border-beige rounded-xl px-4 py-2.5 text-sm focus-gold">
+                </div>
+
+                <div>
+                    <label class="block text-xs font-semibold text-gray-500 uppercase tracking-wider mb-1">ที่อยู่ร้านค้า / เจ้าหนี้ (Address)</label>
+                    <textarea x-model="vendorModal.address" rows="3" placeholder="ระบุที่อยู่สำหรับออกใบสำคัญจ่าย (ถ้ามี)"
+                              class="w-full bg-cream border border-beige rounded-xl px-4 py-2.5 text-sm focus-gold"></textarea>
+                </div>
+
+                <div class="grid grid-cols-2 gap-4">
+                    <div>
+                        <label class="block text-xs font-semibold text-gray-500 uppercase tracking-wider mb-1">เลขผู้เสียภาษี / Tax ID</label>
+                        <input type="text" x-model="vendorModal.tax_id" placeholder="เลข 13 หลัก (ถ้ามี)"
+                               class="w-full bg-cream border border-beige rounded-xl px-4 py-2.5 text-sm font-mono focus-gold">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-gray-500 uppercase tracking-wider mb-1">เบอร์โทรศัพท์ / Phone</label>
+                        <input type="text" x-model="vendorModal.phone" placeholder="เบอร์ติดต่อ"
+                               class="w-full bg-cream border border-beige rounded-xl px-4 py-2.5 text-sm focus-gold">
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-2 gap-4">
+                    <div>
+                        <label class="block text-xs font-semibold text-gray-500 uppercase tracking-wider mb-1">อีเมล / Email</label>
+                        <input type="email" x-model="vendorModal.email" placeholder="อีเมล (ถ้ามี)"
+                               class="w-full bg-cream border border-beige rounded-xl px-4 py-2.5 text-sm focus-gold">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-gray-500 uppercase tracking-wider mb-1">หมวดหมู่รายจ่ายประจำ</label>
+                        <select x-model="vendorModal.default_category"
+                                class="w-full bg-cream border border-beige rounded-xl px-3.5 py-2.5 text-sm focus-gold cursor-pointer">
+                            <option value="">-- ไม่ระบุ --</option>
+                            <template x-for="cat in (expenseCategories && expenseCategories.length ? expenseCategories : ['ค่าสินค้า/วัตถุดิบ', 'ค่าเช่า/สถานที่', 'ค่าเงินเดือน/ค่าแรง', 'ค่าการตลาด/โฆษณา', 'ค่าน้ำ/ค่าไฟ/สาธารณูปโภค', 'ค่าใช้จ่ายทั่วไป'])" :key="cat">
+                                <option :value="cat" x-text="cat"></option>
+                            </template>
+                        </select>
+                    </div>
+                </div>
+
+                <div>
+                    <label class="block text-xs font-semibold text-gray-500 uppercase tracking-wider mb-1">หมายเหตุ / ข้อมูลบัญชีธนาคาร (Notes)</label>
+                    <textarea x-model="vendorModal.notes" rows="2" placeholder="เช่น เลขบัญชีโอนเงิน, ชื่อผู้ติดต่อ..."
+                              class="w-full bg-cream border border-beige rounded-xl px-4 py-2.5 text-sm focus-gold"></textarea>
+                </div>
+
+                <div class="flex justify-end gap-3 pt-4 border-t border-beige">
+                    <button type="button" @click="vendorModal.open = false" 
+                            class="bg-cream hover:bg-beige text-charcoal text-xs font-semibold px-5 py-3.5 rounded-xl border border-beige transition">ยกเลิก / Cancel</button>
+                    <button type="submit" :disabled="savingVendor" :class="savingVendor ? 'opacity-50 cursor-not-allowed' : ''"
+                            class="bg-charcoal hover:bg-gold-dark text-white text-xs font-semibold px-5 py-3.5 rounded-xl transition tracking-widest uppercase">
+                        <span x-text="savingVendor ? 'กำลังบันทึก...' : 'บันทึกข้อมูล / Save'"></span>
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
     <!-- Product Modal Form -->
     <div x-show="productModal.open" class="fixed inset-0 bg-black/40 flex items-center justify-center p-4 z-50 no-print" x-transition>
         <div class="bg-white border border-beige rounded-2xl max-w-md w-full shadow-2xl overflow-hidden relative">
@@ -3726,9 +3851,64 @@
 
                         <!-- Row 2: Payee Information -->
                         <div class="p-4 bg-cream/50 border border-beige rounded-xl space-y-3">
-                            <h4 class="text-xs font-bold text-charcoal uppercase tracking-wider flex items-center gap-1.5">
-                                <span>👤 ข้อมูลผู้รับเงิน / PAYEE DETAILS</span>
-                            </h4>
+                            <div class="flex items-center justify-between gap-2">
+                                <h4 class="text-xs font-bold text-charcoal uppercase tracking-wider flex items-center gap-1.5">
+                                    <span>👤 ข้อมูลผู้รับเงิน / PAYEE DETAILS</span>
+                                </h4>
+                                <button type="button" @click="openQuickVendorModal()" class="text-[11px] font-bold text-gold-dark hover:text-charcoal uppercase cursor-pointer hover:underline">
+                                    + เพิ่มร้านค้าใหม่ / NEW VENDOR
+                                </button>
+                            </div>
+
+                            <!-- Searchable Vendor Selector (Auto-fill) -->
+                            <div x-data="{ isOpen: false, search: '' }" @click.away="isOpen = false" class="relative">
+                                <label class="block text-[10px] font-bold text-gray-400 uppercase tracking-wider mb-1">เลือกร้านค้า / เจ้าหนี้ประจำ (Select Vendor)</label>
+                                <div class="relative">
+                                    <input type="text"
+                                           placeholder="-- พิมพ์ค้นหาหรือเลือกร้านค้า / เจ้าหนี้ --"
+                                           :value="isOpen ? search : (expenseModal.pay_to || search)"
+                                           @focus="isOpen = true; search = ''; if (!vendors.length) fetchVendors();"
+                                           @input="isOpen = true; search = $event.target.value"
+                                           class="w-full bg-white border border-beige rounded-lg px-3 py-2 pr-9 text-sm focus-gold cursor-text">
+                                    <div class="absolute inset-y-0 right-0 flex items-center pr-3 pointer-events-none text-gray-400">
+                                        <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7" />
+                                        </svg>
+                                    </div>
+                                </div>
+
+                                <div x-show="isOpen"
+                                     x-transition:enter="transition ease-out duration-100"
+                                     x-transition:enter-start="opacity-0 transform scale-95"
+                                     x-transition:enter-end="opacity-100 transform scale-100"
+                                     x-transition:leave="transition ease-in duration-75"
+                                     x-transition:leave-start="opacity-100 transform scale-100"
+                                     x-transition:leave-end="opacity-0 transform scale-95"
+                                     class="absolute z-50 mt-1 w-full bg-white border border-beige rounded-xl shadow-lg max-h-56 overflow-y-auto"
+                                     style="display: none;">
+                                    <div class="p-1.5 space-y-0.5">
+                                        <button type="button" @click="clearVendorForExpense(); isOpen = false; search = ''"
+                                                class="w-full text-left px-3 py-2 text-xs font-semibold text-gray-400 hover:bg-cream rounded-lg transition">
+                                            -- ไม่เลือกร้านค้า / ล้างข้อมูลผู้รับเงิน --
+                                        </button>
+                                        <template x-for="v in vendors.filter(item => !search || item.name.toLowerCase().includes(search.toLowerCase()) || (item.tax_id && item.tax_id.includes(search)))" :key="v.id">
+                                            <button type="button" @click="selectVendorForExpense(v); isOpen = false; search = ''"
+                                                    class="w-full text-left px-3 py-2 text-sm text-charcoal hover:bg-cream rounded-lg transition flex flex-col">
+                                                <div class="flex items-center justify-between gap-2">
+                                                    <span class="font-semibold" x-text="v.name"></span>
+                                                    <span x-show="v.default_category" class="text-[10px] bg-beige text-gold-dark px-1.5 py-0.5 rounded font-bold" x-text="v.default_category"></span>
+                                                </div>
+                                                <span class="text-[10px] text-gray-400" x-text="'Tax ID: ' + (v.tax_id || '-') + (v.address ? ' • ' + v.address.substring(0, 45) : '')"></span>
+                                            </button>
+                                        </template>
+                                        <div x-show="vendors.filter(item => !search || item.name.toLowerCase().includes(search.toLowerCase()) || (item.tax_id && item.tax_id.includes(search))).length === 0"
+                                             class="px-3 py-3 text-xs text-gray-400 text-center">
+                                            ไม่พบร้านค้า / เจ้าหนี้ — กด "+ เพิ่มร้านค้าใหม่" ด้านบนเพื่อบันทึกไว้ใช้ครั้งถัดไป
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+
                             <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
                                 <div>
                                     <label class="block text-[11px] font-semibold text-gray-500 mb-1">จ่ายให้แก่ใคร / Pay To</label>
@@ -4302,6 +4482,10 @@
 
                 // Modals Controls
                 customerModal: { open: false, id: null, name: '', address: '', tax_id: '', phone: '', email: '', notes: '', source: 'db' },
+                vendors: [],
+                vendorQuery: '',
+                savingVendor: false,
+                vendorModal: { open: false, id: null, name: '', address: '', tax_id: '', phone: '', email: '', default_category: '', notes: '', source: 'db' },
                 productModal: { open: false, id: null, code: '', name: '', description: '', unit_price: 0, stock_quantity: 0, is_service: false, image_url: '' },
                 branchModal: { open: false, id: null, name: '', region: '', address: '', phone: '', map_pin: '', image_url: '' },
                 allRegions: [],
@@ -4484,6 +4668,7 @@
                         branches: 'จัดการสาขา / Branches',
                         users: 'จัดการผู้ใช้งาน / Users Management',
                         expenses: 'บันทึกรายจ่าย / Expenses',
+                        vendors: 'ข้อมูลร้านค้า / เจ้าหนี้ (Vendors)',
                         reports: 'รายงาน / Reports',
                         videos: 'คลิปการสอน & คอร์สเรียน / Videos & Training Courses'
                     };
@@ -4506,6 +4691,11 @@
                     if (view === 'users') this.fetchUsers();
                     if (view === 'expenses') {
                         this.fetchExpenses();
+                        this.fetchExpenseCategories();
+                        this.fetchVendors();
+                    }
+                    if (view === 'vendors') {
+                        this.fetchVendors();
                         this.fetchExpenseCategories();
                     }
                     if (view === 'reports') this.fetchReportsData();
@@ -5515,6 +5705,7 @@
                 },
 
                 openExpenseModal() {
+                    if (!this.vendors.length) this.fetchVendors();
                     const todayStr = new Date().toISOString().substring(0, 10);
                     
                     this.expenseModal = {
@@ -5542,6 +5733,7 @@
                 },
 
                 openEditExpenseModal(exp) {
+                    if (!this.vendors.length) this.fetchVendors();
                     let items = [];
                     try {
                         items = JSON.parse(exp.items_json || '[]');
@@ -6358,6 +6550,132 @@
                             this.showToast('ลบข้อมูลลูกค้าสำเร็จ');
                             this.fetchCustomers();
                         });
+                },
+
+                // --- VENDOR / SUPPLIER MANAGEMENT ---
+                fetchVendors() {
+                    fetch('/api/vendors', { cache: 'no-store' })
+                        .then(res => res.json())
+                        .then(data => {
+                            if (Array.isArray(data)) this.vendors = data;
+                        })
+                        .catch(err => console.error('Error fetching vendors:', err));
+                },
+
+                filteredVendors() {
+                    const q = (this.vendorQuery || '').trim().toLowerCase();
+                    if (!q) return this.vendors;
+                    return this.vendors.filter(v =>
+                        (v.name && v.name.toLowerCase().includes(q)) ||
+                        (v.tax_id && v.tax_id.toLowerCase().includes(q)) ||
+                        (v.address && v.address.toLowerCase().includes(q)) ||
+                        (v.phone && v.phone.toLowerCase().includes(q)) ||
+                        (v.default_category && v.default_category.toLowerCase().includes(q))
+                    );
+                },
+
+                openVendorModal(v = null) {
+                    if (v) {
+                        this.vendorModal = {
+                            open: true,
+                            id: v.id,
+                            name: v.name || '',
+                            address: v.address || '',
+                            tax_id: v.tax_id || '',
+                            phone: v.phone || '',
+                            email: v.email || '',
+                            default_category: v.default_category || '',
+                            notes: v.notes || '',
+                            source: 'db'
+                        };
+                    } else {
+                        this.vendorModal = {
+                            open: true,
+                            id: null,
+                            name: '',
+                            address: '',
+                            tax_id: '',
+                            phone: '',
+                            email: '',
+                            default_category: '',
+                            notes: '',
+                            source: 'db'
+                        };
+                    }
+                },
+
+                openQuickVendorModal() {
+                    this.openVendorModal();
+                    this.vendorModal.source = 'expense';
+                },
+
+                saveVendorFromModal() {
+                    if (this.savingVendor) return;
+                    this.savingVendor = true;
+                    const data = {
+                        name: this.vendorModal.name,
+                        address: this.vendorModal.address || '',
+                        tax_id: this.vendorModal.tax_id || '',
+                        phone: this.vendorModal.phone || '',
+                        email: this.vendorModal.email || '',
+                        default_category: this.vendorModal.default_category || '',
+                        notes: this.vendorModal.notes || ''
+                    };
+                    const url = this.vendorModal.id ? `/api/vendors/${this.vendorModal.id}` : '/api/vendors';
+                    const method = this.vendorModal.id ? 'PUT' : 'POST';
+
+                    fetch(url, {
+                        method: method,
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify(data)
+                    })
+                    .then(res => {
+                        if (!res.ok) return res.json().then(e => { throw new Error(e.detail || 'เกิดข้อผิดพลาด') });
+                        return res.json();
+                    })
+                    .then(savedVendor => {
+                        this.showToast(this.vendorModal.id ? 'แก้ไขข้อมูลร้านค้า / เจ้าหนี้สำเร็จ' : 'เพิ่มร้านค้า / เจ้าหนี้สำเร็จ');
+                        this.fetchVendors();
+                        this.vendorModal.open = false;
+                        if (this.vendorModal.source === 'expense') {
+                            this.selectVendorForExpense(savedVendor);
+                        }
+                    })
+                    .catch(err => this.showToast(err.message, 'error'))
+                    .finally(() => {
+                        this.savingVendor = false;
+                    });
+                },
+
+                deleteVendor(id) {
+                    if (!confirm('คุณแน่ใจว่าต้องการลบข้อมูลร้านค้า / เจ้าหนี้รายนี้หรือไม่? ประวัติใบสำคัญจ่ายเดิมจะไม่ถูกลบ')) return;
+                    fetch(`/api/vendors/${id}`, { method: 'DELETE', cache: 'no-store' })
+                        .then(res => res.json())
+                        .then(data => {
+                            if (data.success) {
+                                this.vendors = this.vendors.filter(v => v.id !== id);
+                                this.showToast('ลบข้อมูลร้านค้า / เจ้าหนี้สำเร็จ');
+                                this.fetchVendors();
+                            } else {
+                                this.showToast(data.detail || 'ไม่สามารถลบได้', 'error');
+                            }
+                        });
+                },
+
+                selectVendorForExpense(v) {
+                    if (!v) return;
+                    this.expenseModal.pay_to = v.name || '';
+                    this.expenseModal.tax_id = v.tax_id || '';
+                    this.expenseModal.address = v.address || '';
+                    if (!this.expenseModal.id && v.default_category) {
+                        this.expenseModal.category = v.default_category;
+                    }
+                },
+
+                clearVendorForExpense() {
+                    this.expenseModal.pay_to = '';
+                    this.expenseModal.tax_id = '';
+                    this.expenseModal.address = '';
                 },
 
                 // --- PRODUCT MODAL MANAGEMENT ---

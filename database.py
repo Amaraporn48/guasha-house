@@ -71,6 +71,19 @@ class Customer(Base):
     created_at = Column(DateTime, default=datetime.datetime.utcnow)
     updated_at = Column(DateTime, default=datetime.datetime.utcnow, onupdate=datetime.datetime.utcnow)
 
+class Vendor(Base):
+    __tablename__ = "vendors"
+    id = Column(Integer, primary_key=True, index=True)
+    name = Column(String, unique=True, index=True, nullable=False)
+    address = Column(String, nullable=True, default="")
+    tax_id = Column(String, nullable=True, default="")
+    phone = Column(String, nullable=True, default="")
+    email = Column(String, nullable=True, default="")
+    default_category = Column(String, nullable=True, default="")
+    notes = Column(Text, nullable=True, default="")
+    created_at = Column(DateTime, default=datetime.datetime.utcnow)
+    updated_at = Column(DateTime, default=datetime.datetime.utcnow, onupdate=datetime.datetime.utcnow)
+
 class Product(Base):
     __tablename__ = "products"
     id = Column(Integer, primary_key=True, index=True)
@@ -397,6 +410,30 @@ def init_db():
                     db.add(Region(name=region_name, display_order=order))
             db.commit()
             print("✅ Default regions seeded successfully.")
+
+            # Seed initial vendors from existing expenses if vendors table is empty
+            if db.query(Vendor).count() == 0:
+                existing_exps = db.query(Expense).order_by(Expense.id.desc()).all()
+                seen_vendors = set()
+                seeded_count = 0
+                for ex in existing_exps:
+                    v_name = (ex.pay_to or "").strip()
+                    if not v_name or v_name in seen_vendors:
+                        continue
+                    seen_vendors.add(v_name)
+                    db.add(Vendor(
+                        name=v_name,
+                        address=(ex.address or "").strip(),
+                        tax_id=(ex.tax_id or "").strip(),
+                        phone="",
+                        email="",
+                        default_category=(ex.category or "").strip(),
+                        notes=""
+                    ))
+                    seeded_count += 1
+                if seeded_count:
+                    db.commit()
+                    print(f"✅ Seeded {seeded_count} vendors from existing payment vouchers.")
         finally:
             db.close()
     except Exception as e:
