@@ -170,6 +170,7 @@ class Expense(Base):
     withholding_tax_amount = Column(Float, default=0.0) # ยอดเงินหัก ณ ที่จ่าย
     amount = Column(Float, default=0.0) # จำนวนเงินสุทธิ (net_amount)
     net_amount = Column(Float, default=0.0) # จำนวนเงินสุทธิ
+    payment_method = Column(String, default="transfer") # transfer (โอนเงิน) / cash (เงินสด)
     note = Column(String, nullable=True) # หมายเหตุ
     created_at = Column(DateTime, default=datetime.datetime.utcnow)
 
@@ -231,7 +232,8 @@ def init_db():
         is_pg = "postgresql" in str(engine.url).lower()
         migrations = [
             "ALTER TABLE users ADD COLUMN IF NOT EXISTS token_version INTEGER DEFAULT 1;" if is_pg else "ALTER TABLE users ADD COLUMN token_version INTEGER DEFAULT 1;",
-            "ALTER TABLE video_courses ADD COLUMN IF NOT EXISTS thumbnail_url VARCHAR;" if is_pg else "ALTER TABLE video_courses ADD COLUMN thumbnail_url VARCHAR;"
+            "ALTER TABLE video_courses ADD COLUMN IF NOT EXISTS thumbnail_url VARCHAR;" if is_pg else "ALTER TABLE video_courses ADD COLUMN thumbnail_url VARCHAR;",
+            "ALTER TABLE expenses ADD COLUMN IF NOT EXISTS payment_method VARCHAR DEFAULT 'transfer';" if is_pg else "ALTER TABLE expenses ADD COLUMN payment_method VARCHAR DEFAULT 'transfer';"
         ]
         for cmd in migrations:
             try:

@@ -33,7 +33,8 @@ def safe_migrate_columns():
         "ALTER TABLE users ADD COLUMN IF NOT EXISTS token_version INTEGER DEFAULT 1;" if is_pg else "ALTER TABLE users ADD COLUMN token_version INTEGER DEFAULT 1;",
         "ALTER TABLE users ADD COLUMN IF NOT EXISTS signature_url TEXT;" if is_pg else "ALTER TABLE users ADD COLUMN signature_url TEXT;",
         "ALTER TABLE documents ADD COLUMN IF NOT EXISTS signature_url TEXT;" if is_pg else "ALTER TABLE documents ADD COLUMN signature_url TEXT;",
-        "ALTER TABLE video_courses ADD COLUMN IF NOT EXISTS thumbnail_url VARCHAR;" if is_pg else "ALTER TABLE video_courses ADD COLUMN thumbnail_url VARCHAR;"
+        "ALTER TABLE video_courses ADD COLUMN IF NOT EXISTS thumbnail_url VARCHAR;" if is_pg else "ALTER TABLE video_courses ADD COLUMN thumbnail_url VARCHAR;",
+        "ALTER TABLE expenses ADD COLUMN IF NOT EXISTS payment_method VARCHAR DEFAULT 'transfer';" if is_pg else "ALTER TABLE expenses ADD COLUMN payment_method VARCHAR DEFAULT 'transfer';"
     ]
     for sql in cols:
         try:
@@ -3023,6 +3024,7 @@ class ExpenseCreateSchema(BaseModel):
     withholding_tax_amount: Optional[float] = 0.0
     amount: float
     net_amount: Optional[float] = 0.0
+    payment_method: Optional[str] = "transfer"
     note: Optional[str] = ""
 
 class ExpenseCategoryCreateSchema(BaseModel):
@@ -3256,6 +3258,7 @@ def create_expense(exp_data: ExpenseCreateSchema, request: Request, db: Session 
         ("withholding_tax_percent", exp_data.withholding_tax_percent or 0.0),
         ("withholding_tax_amount", wht_amt),
         ("net_amount", net_amt),
+        ("payment_method", exp_data.payment_method or "transfer"),
         ("note", exp_data.note)
     ]:
         try:
@@ -3341,6 +3344,7 @@ def update_expense(exp_id: int, exp_data: ExpenseCreateSchema, request: Request,
         ("withholding_tax_percent", exp_data.withholding_tax_percent or 0.0),
         ("withholding_tax_amount", wht_amt),
         ("net_amount", net_amt),
+        ("payment_method", exp_data.payment_method or "transfer"),
         ("note", exp_data.note)
     ]:
         try:

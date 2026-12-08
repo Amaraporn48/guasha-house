@@ -229,14 +229,23 @@
                     </div>
                     {% endif %}
                 </div>
+                {% set pm = (exp.payment_method or 'transfer') %}
                 <div class="flex items-center gap-3 text-[8.5px] sm:text-[9px] font-medium text-gray-700 border-l border-gray-300 pl-3 flex-shrink-0 pt-0.5">
                     <span class="font-bold text-gray-800">การชำระเงิน:</span>
-                    <label class="inline-flex items-center gap-1 cursor-default">
+                    <label class="inline-flex items-center gap-1 cursor-default {{ 'text-gray-800' if pm != 'cash' else 'text-gray-400' }}">
+                        {% if pm != 'cash' %}
                         <span class="inline-block w-3.5 h-3.5 border border-gray-600 rounded-sm bg-gray-900 text-white text-[8.5px] leading-none text-center font-bold">✓</span>
+                        {% else %}
+                        <span class="inline-block w-3.5 h-3.5 border border-gray-300 rounded-sm bg-white"></span>
+                        {% endif %}
                         <span>โอนเงิน</span>
                     </label>
-                    <label class="inline-flex items-center gap-1 cursor-default text-gray-400">
+                    <label class="inline-flex items-center gap-1 cursor-default {{ 'text-gray-800' if pm == 'cash' else 'text-gray-400' }}">
+                        {% if pm == 'cash' %}
+                        <span class="inline-block w-3.5 h-3.5 border border-gray-600 rounded-sm bg-gray-900 text-white text-[8.5px] leading-none text-center font-bold">✓</span>
+                        {% else %}
                         <span class="inline-block w-3.5 h-3.5 border border-gray-300 rounded-sm bg-white"></span>
+                        {% endif %}
                         <span>เงินสด</span>
                     </label>
                 </div>

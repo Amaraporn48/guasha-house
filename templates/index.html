@@ -3797,10 +3797,29 @@
 
                         <!-- Remarks & Withholding Tax 3% Option -->
                         <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                            <div>
-                                <label class="block text-xs font-bold text-gray-500 uppercase tracking-wider mb-1">หมายเหตุ / Remarks</label>
-                                <textarea x-model="expenseModal.note" rows="3" placeholder="ระบุหมายเหตุ เช่น ชำระด้วยโอนเงินธนาคารกสิกรไทย..."
-                                          class="w-full bg-cream border border-beige rounded-xl px-3.5 py-2 text-xs focus-gold"></textarea>
+                            <div class="space-y-3">
+                                <div>
+                                    <label class="block text-xs font-bold text-gray-500 uppercase tracking-wider mb-1.5">การชำระเงิน / Payment Method</label>
+                                    <div class="grid grid-cols-2 gap-2">
+                                        <button type="button" @click="expenseModal.payment_method = 'transfer'"
+                                                :class="(expenseModal.payment_method || 'transfer') === 'transfer' ? 'bg-charcoal text-white border-charcoal shadow-sm' : 'bg-cream text-gray-600 border-beige hover:bg-beige/60'"
+                                                class="px-3 py-2 rounded-xl border text-xs font-bold flex items-center justify-center gap-1.5 transition cursor-pointer">
+                                            <span>🏦</span>
+                                            <span>โอนเงิน</span>
+                                        </button>
+                                        <button type="button" @click="expenseModal.payment_method = 'cash'"
+                                                :class="expenseModal.payment_method === 'cash' ? 'bg-charcoal text-white border-charcoal shadow-sm' : 'bg-cream text-gray-600 border-beige hover:bg-beige/60'"
+                                                class="px-3 py-2 rounded-xl border text-xs font-bold flex items-center justify-center gap-1.5 transition cursor-pointer">
+                                            <span>💵</span>
+                                            <span>เงินสด</span>
+                                        </button>
+                                    </div>
+                                </div>
+                                <div>
+                                    <label class="block text-xs font-bold text-gray-500 uppercase tracking-wider mb-1">หมายเหตุ / Remarks</label>
+                                    <textarea x-model="expenseModal.note" rows="2" placeholder="ระบุหมายเหตุ เช่น ชำระด้วยโอนเงินธนาคารกสิกรไทย..."
+                                              class="w-full bg-cream border border-beige rounded-xl px-3.5 py-2 text-xs focus-gold"></textarea>
+                                </div>
                             </div>
                             <div class="p-3 bg-cream/60 border border-beige rounded-xl space-y-2 flex flex-col justify-between">
                                 <div>
@@ -3864,7 +3883,17 @@
 
                             <!-- Payee Info Box -->
                             <div class="bg-gray-50 p-2.5 rounded-lg border border-gray-200 space-y-0.5 text-[9.5px]">
-                                <div class="text-[8px] font-bold text-gray-400 uppercase tracking-wider mb-0.5">ข้อมูลผู้รับเงิน / PAYEE INFORMATION</div>
+                                <div class="flex items-center justify-between gap-2 mb-0.5">
+                                    <div class="text-[8px] font-bold text-gray-400 uppercase tracking-wider">ข้อมูลผู้รับเงิน / PAYEE INFORMATION</div>
+                                    <div class="flex items-center gap-2 text-[8.5px] font-semibold">
+                                        <span :class="(expenseModal.payment_method || 'transfer') === 'transfer' ? 'text-gray-900' : 'text-gray-400'">
+                                            <span x-text="(expenseModal.payment_method || 'transfer') === 'transfer' ? '☑' : '☐'"></span> โอนเงิน
+                                        </span>
+                                        <span :class="expenseModal.payment_method === 'cash' ? 'text-gray-900' : 'text-gray-400'">
+                                            <span x-text="expenseModal.payment_method === 'cash' ? '☑' : '☐'"></span> เงินสด
+                                        </span>
+                                    </div>
+                                </div>
                                 <div><span class="font-bold text-gray-700">จ่ายให้แก่:</span> <span class="font-bold text-gray-900 text-[10px]" x-text="expenseModal.pay_to || 'ระบุชื่อผู้รับเงิน'"></span></div>
                                 <div><span class="font-bold text-gray-700">ที่อยู่:</span> <span class="text-gray-700" x-text="expenseModal.address || '-'"></span></div>
                                 <div x-show="expenseModal.tax_id"><span class="font-bold text-gray-700">เลขผู้เสียภาษี:</span> <span class="font-mono text-gray-800" x-text="expenseModal.tax_id"></span></div>
@@ -4288,7 +4317,7 @@
                     ctx: null,
                     points: []
                 },
-                expenseModal: { open: false, id: null, date: new Date().toISOString().substring(0, 10), category: '', description: '', amount: 0.0 },
+                expenseModal: { open: false, id: null, date: new Date().toISOString().substring(0, 10), category: '', description: '', amount: 0.0, payment_method: 'transfer' },
                 categoryModal: { open: false, name: '' },
                 savingCategory: false,
                 restockModal: { open: false, product_id: null, product_name: '', quantity: 10, unit_cost: '', cost_amount: '', date: new Date().toISOString().substring(0, 10) },
@@ -5495,6 +5524,7 @@
                         withholding_tax_percent: 3.0,
                         withholding_tax_amount: 0.0,
                         amount: 0.0,
+                        payment_method: 'transfer',
                         note: ''
                     };
                     this.calculateExpenseTotals();
@@ -5532,6 +5562,7 @@
                         withholding_tax_percent: parseFloat(exp.withholding_tax_percent) || 3.0,
                         withholding_tax_amount: parseFloat(exp.withholding_tax_amount) || 0.0,
                         amount: parseFloat(exp.net_amount || exp.amount || 0),
+                        payment_method: exp.payment_method || 'transfer',
                         note: exp.note || ''
                     };
                     this.calculateExpenseTotals();
@@ -5566,6 +5597,7 @@
                         withholding_tax_amount: this.expenseModal.withholding_tax_amount || 0,
                         amount: this.expenseModal.amount || 0,
                         net_amount: this.expenseModal.amount || 0,
+                        payment_method: this.expenseModal.payment_method || 'transfer',
                         note: this.expenseModal.note || ''
                     };
 
