@@ -2365,9 +2365,20 @@
                             </select>
                         </div>
 
+                        <!-- Payment Method Filter -->
+                        <div class="flex items-center gap-1.5">
+                            <span class="text-xs font-semibold text-gray-500 whitespace-nowrap">ชำระเงิน:</span>
+                            <select x-model="expenseFilterPayment"
+                                    class="bg-cream border border-beige rounded-xl px-3 py-2 text-xs font-semibold text-charcoal focus-gold cursor-pointer">
+                                <option value="ALL">ทั้งหมด (ALL)</option>
+                                <option value="transfer">โอนเงิน</option>
+                                <option value="cash">เงินสด</option>
+                            </select>
+                        </div>
+
                         <!-- Reset Filter Button -->
-                        <button x-show="expenseFilterYear !== 'ALL' || expenseFilterMonth !== 'ALL' || expenseFilterCategory !== 'ALL' || expenseQuery !== ''"
-                                @click="expenseFilterYear = 'ALL'; expenseFilterMonth = 'ALL'; expenseFilterCategory = 'ALL'; expenseQuery = ''"
+                        <button x-show="expenseFilterYear !== 'ALL' || expenseFilterMonth !== 'ALL' || expenseFilterCategory !== 'ALL' || expenseFilterPayment !== 'ALL' || expenseQuery !== ''"
+                                @click="expenseFilterYear = 'ALL'; expenseFilterMonth = 'ALL'; expenseFilterCategory = 'ALL'; expenseFilterPayment = 'ALL'; expenseQuery = ''"
                                 class="text-xs text-gray-400 hover:text-red-500 font-semibold px-2 py-1 rounded-lg hover:bg-red-50 transition cursor-pointer">
                             ✕ ล้างตัวกรอง
                         </button>
@@ -2405,6 +2416,7 @@
                                 </div>
                             </div>
 
+                            <div class="overflow-x-auto">
                             <table class="w-full text-left text-sm">
                                 <thead>
                                     <tr class="bg-cream/30 border-b border-beige text-xs text-gray-400 uppercase font-semibold">
@@ -2433,7 +2445,8 @@
                                                 </span>
                                             </div>
                                         </th>
-                                        <th class="px-4 py-3">หมวดหมู่ / Category</th>
+                                        <th class="px-3 py-3">หมวดหมู่ / Category</th>
+                                        <th class="px-3 py-3 text-center">ชำระเงิน</th>
                                         <th class="px-4 py-3 text-right">จำนวนเงินสุทธิ / Net</th>
                                         <th class="px-4 py-3 text-center">จัดการ / Actions</th>
                                     </tr>
@@ -2461,7 +2474,14 @@
                                                     <span x-text="exp.category"></span>
                                                 </span>
                                             </td>
-                                            <td class="px-4 py-3.5 text-right font-bold text-red-600 font-mono text-xs sm:text-sm" x-text="formatCurrency(exp.net_amount || exp.amount)"></td>
+                                            <td class="px-3 py-3.5 text-center whitespace-nowrap">
+                                                <span @click="expenseFilterPayment = (exp.payment_method === 'cash' ? 'cash' : 'transfer')"
+                                                      :class="exp.payment_method === 'cash' ? 'bg-emerald-50 text-emerald-700 border-emerald-200' : 'bg-purple-50 text-purple-700 border-purple-200'"
+                                                      class="inline-flex items-center px-2.5 py-0.5 text-[11px] font-bold rounded-full border cursor-pointer transition hover:opacity-80"
+                                                      :title="exp.payment_method === 'cash' ? 'คลิกเพื่อกรองเฉพาะ: เงินสด' : 'คลิกเพื่อกรองเฉพาะ: โอนเงิน'"
+                                                      x-text="exp.payment_method === 'cash' ? 'เงินสด' : 'โอนเงิน'"></span>
+                                            </td>
+                                            <td class="px-4 py-3.5 text-right font-bold text-red-600 font-mono text-xs sm:text-sm whitespace-nowrap" x-text="formatCurrency(exp.net_amount || exp.amount)"></td>
                                             <td class="px-4 py-3.5 text-center whitespace-nowrap">
                                                 <div class="inline-flex items-center gap-1.5">
                                                     <button @click="openViewExpenseModal(exp)"
@@ -2492,7 +2512,7 @@
                                         </tr>
                                     </template>
                                     <tr x-show="filteredExpenses().length === 0">
-                                        <td colspan="5" class="text-center py-12 text-xs text-gray-400">
+                                        <td colspan="6" class="text-center py-12 text-xs text-gray-400">
                                             <div class="flex flex-col items-center justify-center gap-2">
                                                 <span class="text-3xl opacity-50">🧾</span>
                                                 <span>ยังไม่มีประวัติการบันทึกใบสำคัญจ่าย หรือไม่พบข้อมูลตามตัวกรอง</span>
@@ -2501,6 +2521,7 @@
                                     </tr>
                                 </tbody>
                             </table>
+                            </div>
                         </div>
                     </div>
 
@@ -4468,6 +4489,7 @@
                 expenseFilterYear: 'ALL',
                 expenseFilterMonth: 'ALL',
                 expenseFilterCategory: 'ALL',
+                expenseFilterPayment: 'ALL',
                 expenseSortOrder: 'desc',
                 selectedDocIds: [],
                 selectedExpenseIds: [],
@@ -5980,6 +6002,10 @@
                         }
                         if (this.expenseFilterCategory && this.expenseFilterCategory !== 'ALL') {
                             if (exp.category !== this.expenseFilterCategory) return false;
+                        }
+                        if (this.expenseFilterPayment && this.expenseFilterPayment !== 'ALL') {
+                            const pm = exp.payment_method === 'cash' ? 'cash' : 'transfer';
+                            if (pm !== this.expenseFilterPayment) return false;
                         }
                         if (this.expenseQuery && this.expenseQuery.trim() !== '') {
                             const q = this.expenseQuery.toLowerCase().trim();
