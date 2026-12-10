@@ -763,47 +763,51 @@
                     </div>
 
                     <!-- Selected Customer Input fields (Editable snapshot) -->
-                    <div class="bg-cream/40 p-4 border border-beige rounded-xl space-y-3">
-                        <h4 class="text-xs font-bold tracking-wider text-charcoal uppercase border-b border-beige pb-2">รายละเอียดลูกค้า / Customer snapshot</h4>
+                    <div class="bg-sky-50/80 p-4 border-2 border-sky-200 rounded-xl space-y-3">
+                        <h4 class="text-xs font-bold tracking-wider text-sky-900 uppercase border-b border-sky-200 pb-2 flex items-center gap-1.5">
+                            <span>👤 รายละเอียดลูกค้า / Customer snapshot</span>
+                        </h4>
                         
                         <div>
-                            <label class="block text-[10px] font-bold text-gray-400 uppercase tracking-wider mb-1">ชื่อลูกค้า / Customer Name</label>
+                            <label class="block text-[10px] font-bold text-sky-800/70 uppercase tracking-wider mb-1">ชื่อลูกค้า / Customer Name</label>
                             <input type="text" x-model="docForm.customer_name" placeholder="ชื่อบุคคล หรือชื่อบริษัท"
-                                   class="w-full bg-white border border-beige rounded-xl px-3 py-2 text-sm focus-gold">
+                                   class="w-full bg-white border border-sky-200 rounded-xl px-3 py-2 text-sm focus-gold">
                         </div>
 
                         <div>
-                            <label class="block text-[10px] font-bold text-gray-400 uppercase tracking-wider mb-1">ที่อยู่ / Address</label>
+                            <label class="block text-[10px] font-bold text-sky-800/70 uppercase tracking-wider mb-1">ที่อยู่ / Address</label>
                             <textarea x-model="docForm.customer_address" rows="2" placeholder="ที่อยู่สำหรับออกเอกสาร"
-                                      class="w-full bg-white border border-beige rounded-xl px-3 py-2 text-sm focus-gold"></textarea>
+                                      class="w-full bg-white border border-sky-200 rounded-xl px-3 py-2 text-sm focus-gold"></textarea>
                         </div>
 
                         <div class="grid grid-cols-2 gap-3">
                             <div>
-                                <label class="block text-[10px] font-bold text-gray-400 uppercase tracking-wider mb-1">เลขประจำตัวผู้เสียภาษี / Tax ID</label>
+                                <label class="block text-[10px] font-bold text-sky-800/70 uppercase tracking-wider mb-1">เลขประจำตัวผู้เสียภาษี / Tax ID</label>
                                 <input type="text" x-model="docForm.customer_tax_id" placeholder="เลขผู้เสียภาษี 13 หลัก"
-                                       class="w-full bg-white border border-beige rounded-xl px-3 py-2 text-sm focus-gold">
+                                       class="w-full bg-white border border-sky-200 rounded-xl px-3 py-2 text-sm focus-gold">
                             </div>
                             <div>
-                                <label class="block text-[10px] font-bold text-gray-400 uppercase tracking-wider mb-1">เบอร์โทรศัพท์ / Phone</label>
+                                <label class="block text-[10px] font-bold text-sky-800/70 uppercase tracking-wider mb-1">เบอร์โทรศัพท์ / Phone</label>
                                 <input type="text" x-model="docForm.customer_phone" placeholder="เบอร์ติดต่อ"
-                                       class="w-full bg-white border border-beige rounded-xl px-3 py-2 text-sm focus-gold">
+                                       class="w-full bg-white border border-sky-200 rounded-xl px-3 py-2 text-sm focus-gold">
                             </div>
                         </div>
                     </div>
 
                     <!-- Line Items Table -->
-                    <div class="space-y-3">
-                        <div class="flex items-center justify-between border-b border-beige pb-2">
-                            <h4 class="text-xs font-bold tracking-wider text-charcoal uppercase">รายการสินค้าและบริการ / Line Items</h4>
-                            <button @click="addProductLineItem()" class="text-xs font-semibold text-gold-dark hover:text-charcoal uppercase">
+                    <div class="p-4 bg-amber-50/70 border-2 border-amber-200 rounded-xl space-y-3">
+                        <div class="flex items-center justify-between border-b border-amber-200 pb-2">
+                            <h4 class="text-xs font-bold tracking-wider text-amber-900 uppercase flex items-center gap-1.5">
+                                <span>📦 รายการสินค้าและบริการ / Line Items</span>
+                            </h4>
+                            <button @click="addProductLineItem()" class="text-xs font-bold text-amber-800 hover:text-charcoal uppercase bg-amber-100 hover:bg-amber-200 px-2.5 py-1 rounded-lg transition cursor-pointer">
                                 + เพิ่มรายการ / Add Row
                             </button>
                         </div>
 
                         <div class="space-y-3 max-h-72 overflow-y-auto pr-1">
                             <template x-for="(item, index) in docForm.items" :key="item._uid || index">
-                                <div class="p-3 border border-beige bg-cream/20 rounded-xl space-y-2 relative">
+                                <div class="p-3 border border-amber-200/90 bg-white rounded-xl space-y-2 relative shadow-2xs">
                                     <button @click="removeProductLineItem(index)" class="absolute top-2 right-2 text-red-400 hover:text-red-600 text-sm font-bold">&times;</button>
                                     
                                     <div>
@@ -3880,26 +3884,26 @@
                         </div>
 
                         <!-- Row 2: Payee Information -->
-                        <div class="p-4 bg-cream/50 border border-beige rounded-xl space-y-3">
-                            <div class="flex items-center justify-between gap-2">
-                                <h4 class="text-xs font-bold text-charcoal uppercase tracking-wider flex items-center gap-1.5">
+                        <div class="p-4 bg-sky-50/80 border-2 border-sky-200 rounded-xl space-y-3">
+                            <div class="flex items-center justify-between gap-2 border-b border-sky-200 pb-2">
+                                <h4 class="text-xs font-bold text-sky-900 uppercase tracking-wider flex items-center gap-1.5">
                                     <span>👤 ข้อมูลผู้รับเงิน / PAYEE DETAILS</span>
                                 </h4>
-                                <button type="button" @click="openQuickVendorModal()" class="text-[11px] font-bold text-gold-dark hover:text-charcoal uppercase cursor-pointer hover:underline">
+                                <button type="button" @click="openQuickVendorModal()" class="text-[11px] font-bold text-sky-700 hover:text-sky-950 uppercase cursor-pointer hover:underline bg-sky-100 hover:bg-sky-200 px-2.5 py-1 rounded-lg transition">
                                     + เพิ่มร้านค้าใหม่ / NEW VENDOR
                                 </button>
                             </div>
 
                             <!-- Searchable Vendor Selector (Auto-fill) -->
                             <div x-data="{ isOpen: false, search: '' }" @click.away="isOpen = false" class="relative">
-                                <label class="block text-[10px] font-bold text-gray-400 uppercase tracking-wider mb-1">เลือกร้านค้า / เจ้าหนี้ประจำ (Select Vendor)</label>
+                                <label class="block text-[10px] font-bold text-sky-800/70 uppercase tracking-wider mb-1">เลือกร้านค้า / เจ้าหนี้ประจำ (Select Vendor)</label>
                                 <div class="relative">
                                     <input type="text"
                                            placeholder="-- พิมพ์ค้นหาหรือเลือกร้านค้า / เจ้าหนี้ --"
                                            :value="isOpen ? search : (expenseModal.pay_to || search)"
                                            @focus="isOpen = true; search = ''; if (!vendors.length) fetchVendors();"
                                            @input="isOpen = true; search = $event.target.value"
-                                           class="w-full bg-white border border-beige rounded-lg px-3 py-2 pr-9 text-sm focus-gold cursor-text">
+                                           class="w-full bg-white border border-sky-200 rounded-lg px-3 py-2 pr-9 text-sm focus-gold cursor-text">
                                     <div class="absolute inset-y-0 right-0 flex items-center pr-3 pointer-events-none text-gray-400">
                                         <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7" />
@@ -3959,16 +3963,18 @@
                         </div>
 
                         <!-- Line Items Table -->
-                        <div class="space-y-2">
-                            <div class="flex items-center justify-between">
-                                <h4 class="text-xs font-bold text-charcoal uppercase tracking-wider">ตารางรายการค่าใช้จ่าย / Line Items</h4>
-                                <button type="button" @click="addExpenseItem()" class="text-xs font-bold text-gold-dark hover:text-charcoal flex items-center gap-1">
+                        <div class="p-4 bg-amber-50/70 border-2 border-amber-200 rounded-xl space-y-2.5">
+                            <div class="flex items-center justify-between border-b border-amber-200 pb-2">
+                                <h4 class="text-xs font-bold text-amber-900 uppercase tracking-wider flex items-center gap-1.5">
+                                    <span>🧾 ตารางรายการค่าใช้จ่าย / Line Items</span>
+                                </h4>
+                                <button type="button" @click="addExpenseItem()" class="text-xs font-bold text-amber-800 hover:text-charcoal bg-amber-100 hover:bg-amber-200 px-2.5 py-1 rounded-lg transition flex items-center gap-1 cursor-pointer">
                                     <span>+ เพิ่มรายการ</span>
                                 </button>
                             </div>
-                            <div class="border border-beige rounded-xl overflow-hidden">
+                            <div class="border border-amber-200 rounded-xl overflow-hidden bg-white">
                                 <table class="w-full text-left text-xs">
-                                    <thead class="bg-cream border-b border-beige font-bold text-gray-600 uppercase">
+                                    <thead class="bg-amber-100/80 border-b border-amber-200 font-bold text-amber-900 uppercase">
                                         <tr>
                                             <th class="px-3 py-2 text-center">ลำดับ</th>
                                             <th class="px-3 py-2">รายการค่าใช้จ่าย / Item Description</th>
@@ -3978,9 +3984,9 @@
                                             <th class="px-3 py-2 w-10 text-center"></th>
                                         </tr>
                                     </thead>
-                                    <tbody class="divide-y divide-beige">
+                                    <tbody class="divide-y divide-amber-100">
                                         <template x-for="(item, idx) in expenseModal.items" :key="idx">
-                                            <tr class="hover:bg-cream/40">
+                                            <tr class="odd:bg-white even:bg-amber-50/40 hover:bg-amber-100/40 transition-colors">
                                                 <td class="px-3 py-2 text-center font-mono text-gray-400" x-text="idx + 1"></td>
                                                 <td class="px-2 py-1.5">
                                                     <input type="text" x-model="item.description" @input="calculateExpenseTotals()" placeholder="ระบุรายการ..."
@@ -4084,18 +4090,23 @@
                                 <template x-for="(att, idx) in (expenseModal.attachments || [])" :key="idx">
                                     <div class="relative group aspect-square rounded-xl overflow-hidden border border-beige bg-white shadow-xs">
                                         <template x-if="isAttachmentImage(att)">
-                                            <img :src="getAttachmentUrl(att)" @click="openAttachment(att)"
+                                            <img :src="getAttachmentUrl(att)" @click="openAttachment(att, expenseModal.id, idx)"
                                                  class="w-full h-full object-cover cursor-zoom-in group-hover:scale-105 transition duration-200"
                                                  :alt="getAttachmentName(att)">
                                         </template>
                                         <template x-if="!isAttachmentImage(att)">
-                                            <div @click="openAttachment(att)"
-                                                 :title="getAttachmentName(att) + ' (คลิกเพื่อเปิด/ดาวน์โหลด)'"
+                                            <div @click="openAttachment(att, expenseModal.id, idx)"
+                                                 :title="getAttachmentName(att) + ' (คลิกเพื่อเปิด)'"
                                                  class="w-full h-full p-2 flex flex-col items-center justify-center text-center cursor-pointer hover:bg-cream/60 transition gap-1">
                                                 <span class="text-2xl" x-text="getAttachmentIcon(att)"></span>
                                                 <span class="text-[10px] font-semibold text-charcoal line-clamp-2 break-all leading-tight" x-text="getAttachmentName(att)"></span>
                                             </div>
                                         </template>
+                                        <button type="button" @click.stop="downloadAttachment(att, expenseModal.id, idx)"
+                                                title="ดาวน์โหลดไฟล์ต้นฉบับ"
+                                                class="absolute bottom-1 right-1 w-6 h-6 rounded-full bg-charcoal/85 hover:bg-gold-dark text-white text-[11px] flex items-center justify-center shadow cursor-pointer">
+                                            ⬇
+                                        </button>
                                         <button type="button" @click.stop="removeExpenseAttachment(idx)"
                                                 title="ลบไฟล์นี้"
                                                 class="absolute top-1 right-1 w-6 h-6 rounded-full bg-red-600/90 hover:bg-red-700 text-white text-xs font-bold flex items-center justify-center shadow cursor-pointer">
@@ -4334,19 +4345,26 @@
                     <div x-show="!viewExpenseModal.loadingAttachments && viewExpenseModal.attachments && viewExpenseModal.attachments.length > 0"
                          class="grid grid-cols-3 sm:grid-cols-4 gap-3">
                         <template x-for="(att, idx) in (viewExpenseModal.attachments || [])" :key="idx">
-                            <div class="aspect-square rounded-xl overflow-hidden border border-beige bg-white shadow-xs group cursor-pointer"
-                                 @click="openAttachment(att)">
+                            <div class="relative aspect-square rounded-xl overflow-hidden border border-beige bg-white shadow-xs group cursor-pointer"
+                                 @click="openAttachment(att, viewExpenseModal.exp ? viewExpenseModal.exp.id : null, idx)">
                                 <template x-if="isAttachmentImage(att)">
                                     <img :src="getAttachmentUrl(att)" class="w-full h-full object-cover cursor-zoom-in group-hover:scale-105 transition duration-200" :alt="getAttachmentName(att)">
                                 </template>
                                 <template x-if="!isAttachmentImage(att)">
-                                    <div :title="getAttachmentName(att) + ' (คลิกเพื่อเปิด/ดาวน์โหลด)'"
+                                    <div :title="getAttachmentName(att) + ' (คลิกเพื่อเปิด)'"
                                          class="w-full h-full p-2.5 flex flex-col items-center justify-center text-center hover:bg-cream/60 transition gap-1.5">
                                         <span class="text-3xl" x-text="getAttachmentIcon(att)"></span>
                                         <span class="text-[10px] font-semibold text-charcoal line-clamp-2 break-all leading-tight" x-text="getAttachmentName(att)"></span>
                                         <span class="text-[9px] text-gold-dark font-bold">คลิกเพื่อเปิด ↗</span>
                                     </div>
                                 </template>
+                                <button type="button"
+                                        @click.stop="downloadAttachment(att, viewExpenseModal.exp ? viewExpenseModal.exp.id : null, idx)"
+                                        title="ดาวน์โหลดไฟล์ต้นฉบับ"
+                                        class="absolute bottom-1.5 right-1.5 px-2 py-0.5 rounded-full bg-charcoal/85 hover:bg-gold-dark text-white text-[10px] font-bold flex items-center gap-0.5 shadow cursor-pointer">
+                                    <span>⬇</span>
+                                    <span>โหลด</span>
+                                </button>
                             </div>
                         </template>
                     </div>
@@ -4373,16 +4391,27 @@
 
     <!-- Expense Attachment Lightbox -->
     <div x-show="expenseAttachmentLightbox"
-         @click="expenseAttachmentLightbox = ''"
-         @keydown.escape.window="if (expenseAttachmentLightbox) expenseAttachmentLightbox = ''"
-         class="fixed inset-0 bg-black/80 backdrop-blur-xs flex items-center justify-center p-4 z-[80] no-print cursor-zoom-out"
+         @click="expenseAttachmentLightbox = ''; expenseAttachmentLightboxMeta = null"
+         @keydown.escape.window="if (expenseAttachmentLightbox) { expenseAttachmentLightbox = ''; expenseAttachmentLightboxMeta = null; }"
+         class="fixed inset-0 bg-black/85 backdrop-blur-xs flex flex-col items-center justify-center p-4 z-[80] no-print cursor-zoom-out gap-3"
          x-transition
          style="display: none;">
-        <button type="button" @click="expenseAttachmentLightbox = ''"
-                class="absolute top-4 right-5 w-10 h-10 rounded-full bg-white/15 hover:bg-white/30 text-white text-2xl font-bold flex items-center justify-center cursor-pointer">
-            &times;
-        </button>
-        <img :src="expenseAttachmentLightbox" @click.stop class="max-w-[92vw] max-h-[90vh] rounded-2xl shadow-2xl object-contain bg-white" alt="ภาพขยาย">
+        <div @click.stop class="flex items-center justify-between gap-4 w-full max-w-4xl text-white">
+            <span class="text-xs sm:text-sm font-semibold truncate" x-text="expenseAttachmentLightboxMeta ? expenseAttachmentLightboxMeta.name : 'รูปภาพแนบ'"></span>
+            <div class="flex items-center gap-2 flex-shrink-0">
+                <button type="button"
+                        @click="if (expenseAttachmentLightboxMeta) downloadAttachment(expenseAttachmentLightboxMeta.att, expenseAttachmentLightboxMeta.expId, expenseAttachmentLightboxMeta.idx)"
+                        class="px-3.5 py-2 rounded-xl bg-gold hover:bg-gold-dark text-charcoal hover:text-white text-xs font-bold flex items-center gap-1.5 shadow cursor-pointer transition">
+                    <span>⬇️</span>
+                    <span>ดาวน์โหลดไฟล์ต้นฉบับ</span>
+                </button>
+                <button type="button" @click="expenseAttachmentLightbox = ''; expenseAttachmentLightboxMeta = null"
+                        class="w-9 h-9 rounded-full bg-white/15 hover:bg-white/30 text-white text-xl font-bold flex items-center justify-center cursor-pointer">
+                    &times;
+                </button>
+            </div>
+        </div>
+        <img :src="expenseAttachmentLightbox" @click.stop class="max-w-[92vw] max-h-[82vh] rounded-2xl shadow-2xl object-contain bg-white" alt="ภาพขยาย">
     </div>
 
     <!-- Expense Category Modal -->
@@ -4565,6 +4594,7 @@
                 savingExpense: false,
                 uploadingExpenseAttachment: false,
                 expenseAttachmentLightbox: '',
+                expenseAttachmentLightboxMeta: null,
                 savingRestock: false,
                 savingVideo: false,
                 fetchingThumb: false,
@@ -5951,14 +5981,70 @@
                     return '📁';
                 },
 
-                openAttachment(att) {
+                downloadAttachment(att, expId = null, idx = null) {
                     const url = this.getAttachmentUrl(att);
-                    if (!url) return;
-                    if (this.isAttachmentImage(att)) {
-                        this.expenseAttachmentLightbox = url;
+                    const name = this.getAttachmentName(att);
+                    const isUnsaved = typeof att === 'object' && att && att._unsaved;
+                    if (expId && idx !== null && idx !== undefined && !isUnsaved) {
+                        const a = document.createElement('a');
+                        a.href = `/api/expenses/${expId}/attachments/${idx}?download=1`;
+                        a.download = name;
+                        document.body.appendChild(a);
+                        a.click();
+                        a.remove();
                         return;
                     }
+                    if (!url) return;
+                    try {
+                        if (url.startsWith('data:')) {
+                            const parts = url.split(',');
+                            const mimeMatch = parts[0].match(/:(.*?);/);
+                            const mime = mimeMatch ? mimeMatch[1] : 'application/octet-stream';
+                            const binStr = atob(parts[1]);
+                            const bytes = new Uint8Array(binStr.length);
+                            for (let i = 0; i < binStr.length; i++) bytes[i] = binStr.charCodeAt(i);
+                            const blob = new Blob([bytes], { type: mime });
+                            const blobUrl = URL.createObjectURL(blob);
+                            const a = document.createElement('a');
+                            a.href = blobUrl;
+                            a.download = name;
+                            document.body.appendChild(a);
+                            a.click();
+                            a.remove();
+                            setTimeout(() => URL.revokeObjectURL(blobUrl), 60000);
+                        } else {
+                            const a = document.createElement('a');
+                            a.href = url;
+                            a.download = name;
+                            document.body.appendChild(a);
+                            a.click();
+                            a.remove();
+                        }
+                    } catch (e) {
+                        window.open(url, '_blank');
+                    }
+                },
+
+                openAttachment(att, expId = null, idx = null) {
+                    const url = this.getAttachmentUrl(att);
+                    if (!url) return;
                     const name = this.getAttachmentName(att);
+                    if (this.isAttachmentImage(att)) {
+                        this.expenseAttachmentLightbox = url;
+                        this.expenseAttachmentLightboxMeta = { att, name, expId, idx };
+                        return;
+                    }
+                    const isPdf = name.toLowerCase().endsWith('.pdf') || url.startsWith('data:application/pdf');
+                    const isUnsaved = typeof att === 'object' && att && att._unsaved;
+                    // If saved in DB, open via server endpoint so browser uses the exact UTF-8 original filename!
+                    if (expId && idx !== null && idx !== undefined && !isUnsaved) {
+                        if (isPdf) {
+                            window.open(`/api/expenses/${expId}/attachments/${idx}`, '_blank');
+                        } else {
+                            this.downloadAttachment(att, expId, idx);
+                        }
+                        return;
+                    }
                     try {
                         if (url.startsWith('data:')) {
                             const parts = url.split(',');
@@ -6018,7 +6104,8 @@
                                     url: data.url,
                                     name: data.filename || file.name || 'ไฟล์แนบ',
                                     type: data.content_type || file.type || '',
-                                    is_image: Boolean(data.is_image)
+                                    is_image: Boolean(data.is_image),
+                                    _unsaved: true
                                 });
                                 uploadedCount++;
                             } else {

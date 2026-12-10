@@ -3389,6 +3389,69 @@ def get_expense_attachments(exp_id: int, db: Session = Depends(get_db), current_
             pass
     return {"attachments": attachments}
 
+@app.get("/api/expenses/{exp_id}/attachments/{idx}")
+def serve_expense_attachment(
+    exp_id: int,
+    idx: int,
+    download: int = 0,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user)
+):
+    from database import Expense
+    from urllib.parse import quote
+    exp = db.query(Expense).filter(Expense.id == exp_id).first()
+    if not exp:
+        raise HTTPException(status_code=404, detail="ไม่พบรายการรายจ่าย")
+    attachments = []
+    raw_att = getattr(exp, "attachments_json", None)
+    if raw_att:
+        try:
+            parsed = json.loads(raw_att)
+            if isinstance(parsed, list):
+                attachments = parsed
+        except Exception:
+            pass
+    if idx < 0 or idx >= len(attachments):
+        raise HTTPException(status_code=404, detail="ไม่พบไฟล์แนบ")
+
+    att = attachments[idx]
+    if isinstance(att, str):
+        data_url = att
+        filename = f"attachment_{exp_id}_{idx + 1}.jpg"
+    else:
+        data_url = att.get("url") or ""
+        filename = att.get("name") or f"attachment_{exp_id}_{idx + 1}"
+
+    if not data_url.startswith("data:") or "," not in data_url:
+        raise HTTPException(status_code=400, detail="ข้อมูลไฟล์แนบไม่ถูกต้อง")
+
+    header, b64_data = data_url.split(",", 1)
+    mime = header.split(";")[0].replace("data:", "").strip() or "application/octet-stream"
+    try:
+        raw = base64.b64decode(b64_data)
+    except Exception:
+        raise HTTPException(status_code=400, detail="ไม่สามารถถอดรหัสไฟล์แนบได้")
+
+    # Ensure sensible extension if missing
+    if "." not in filename:
+        ext_map = {
+            "image/jpeg": ".jpg",
+            "image/png": ".png",
+            "image/webp": ".webp",
+            "image/gif": ".gif",
+            "application/pdf": ".pdf",
+        }
+        filename += ext_map.get(mime, "")
+
+    disposition = "attachment" if download else "inline"
+    ascii_fallback = "".join(c if 32 <= ord(c) < 127 and c not in ('"', '\\') else "_" for c in filename) or "attachment"
+    utf8_encoded = quote(filename)
+    headers = {
+        "Content-Disposition": f'{disposition}; filename="{ascii_fallback}"; filename*=UTF-8\'\'{utf8_encoded}',
+        "Cache-Control": "private, max-age=3600",
+    }
+    return Response(content=raw, media_type=mime, headers=headers)
+
 @app.post("/api/expenses/upload-attachment")
 def upload_expense_attachment(file: UploadFile = File(...), current_user: User = Depends(get_current_user)):
     orig_name = file.filename or "attachment"
