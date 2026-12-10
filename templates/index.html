@@ -4057,37 +4057,47 @@
                             </div>
                         </div>
 
-                        <!-- Internal Image Attachments (Hidden on Print / Export) -->
+                        <!-- Internal Image & File Attachments (Hidden on Print / Export) -->
                         <div class="p-4 bg-cream/40 border border-dashed border-gold/50 rounded-xl space-y-3">
                             <div class="flex items-center justify-between gap-2 flex-wrap">
                                 <div>
                                     <h4 class="text-xs font-bold text-charcoal uppercase tracking-wider flex items-center gap-1.5">
-                                        <span>📎 แนบรูปภาพ / สลิป / ใบเสร็จ</span>
+                                        <span>📎 แนบรูปภาพ / ไฟล์เอกสาร (สลิป, PDF, Excel, Word)</span>
                                         <span x-show="expenseModal.attachments && expenseModal.attachments.length"
                                               class="bg-gold/20 text-gold-dark text-[10px] font-bold px-2 py-0.5 rounded-full"
-                                              x-text="(expenseModal.attachments || []).length + ' รูป'"></span>
+                                              x-text="(expenseModal.attachments || []).length + ' ไฟล์'"></span>
                                     </h4>
                                     <p class="text-[10px] text-gray-400 mt-0.5">เก็บไว้ดูอ้างอิงภายในระบบเท่านั้น — จะไม่แสดงตอนพิมพ์ใบสำคัญจ่ายหรือ Export</p>
                                 </div>
                                 <label class="bg-charcoal hover:bg-gold-dark text-white text-xs font-semibold px-3.5 py-2 rounded-xl transition cursor-pointer flex items-center gap-1.5 shadow-xs"
                                        :class="uploadingExpenseAttachment ? 'opacity-50 pointer-events-none' : ''">
-                                    <span x-text="uploadingExpenseAttachment ? '⏳ กำลังอัปโหลด...' : '📷 + เลือกรูปภาพ'"></span>
-                                    <input type="file" accept="image/*" multiple class="hidden" @change="uploadExpenseAttachments($event)">
+                                    <span x-text="uploadingExpenseAttachment ? '⏳ กำลังอัปโหลด...' : '📎 + เลือกรูป / ไฟล์'"></span>
+                                    <input type="file" accept="image/*,.pdf,.xlsx,.xls,.csv,.doc,.docx,.ppt,.pptx,.txt,.zip,.rar" multiple class="hidden" @change="uploadExpenseAttachments($event)">
                                 </label>
                             </div>
 
                             <div x-show="expenseModal.id && !expenseModal.attachmentsLoaded" class="text-[11px] text-gray-400 py-2 text-center">
-                                กำลังโหลดรูปภาพแนบ...
+                                กำลังโหลดไฟล์แนบ...
                             </div>
 
                             <div x-show="expenseModal.attachments && expenseModal.attachments.length > 0" class="grid grid-cols-3 sm:grid-cols-4 gap-2.5">
-                                <template x-for="(imgUrl, idx) in (expenseModal.attachments || [])" :key="idx">
+                                <template x-for="(att, idx) in (expenseModal.attachments || [])" :key="idx">
                                     <div class="relative group aspect-square rounded-xl overflow-hidden border border-beige bg-white shadow-xs">
-                                        <img :src="imgUrl" @click="expenseAttachmentLightbox = imgUrl"
-                                             class="w-full h-full object-cover cursor-zoom-in group-hover:scale-105 transition duration-200"
-                                             alt="รูปภาพแนบใบสำคัญจ่าย">
-                                        <button type="button" @click="removeExpenseAttachment(idx)"
-                                                title="ลบรูปภาพนี้"
+                                        <template x-if="isAttachmentImage(att)">
+                                            <img :src="getAttachmentUrl(att)" @click="openAttachment(att)"
+                                                 class="w-full h-full object-cover cursor-zoom-in group-hover:scale-105 transition duration-200"
+                                                 :alt="getAttachmentName(att)">
+                                        </template>
+                                        <template x-if="!isAttachmentImage(att)">
+                                            <div @click="openAttachment(att)"
+                                                 :title="getAttachmentName(att) + ' (คลิกเพื่อเปิด/ดาวน์โหลด)'"
+                                                 class="w-full h-full p-2 flex flex-col items-center justify-center text-center cursor-pointer hover:bg-cream/60 transition gap-1">
+                                                <span class="text-2xl" x-text="getAttachmentIcon(att)"></span>
+                                                <span class="text-[10px] font-semibold text-charcoal line-clamp-2 break-all leading-tight" x-text="getAttachmentName(att)"></span>
+                                            </div>
+                                        </template>
+                                        <button type="button" @click.stop="removeExpenseAttachment(idx)"
+                                                title="ลบไฟล์นี้"
                                                 class="absolute top-1 right-1 w-6 h-6 rounded-full bg-red-600/90 hover:bg-red-700 text-white text-xs font-bold flex items-center justify-center shadow cursor-pointer">
                                             &times;
                                         </button>
@@ -4311,22 +4321,32 @@
                      class="bg-cream/40 border border-beige rounded-xl p-4 space-y-2.5">
                     <div class="flex items-center justify-between">
                         <span class="text-xs font-bold text-charcoal flex items-center gap-1.5">
-                            <span>📎 รูปภาพแนบ / สลิปอ้างอิง</span>
+                            <span>📎 รูปภาพ / ไฟล์แนบอ้างอิง</span>
                             <span x-show="viewExpenseModal.attachments && viewExpenseModal.attachments.length"
                                   class="bg-gold/20 text-gold-dark text-[10px] font-bold px-2 py-0.5 rounded-full"
-                                  x-text="(viewExpenseModal.attachments || []).length + ' รูป'"></span>
+                                  x-text="(viewExpenseModal.attachments || []).length + ' ไฟล์'"></span>
                         </span>
                         <span class="text-[10px] text-gray-400">แสดงเฉพาะในระบบ (ไม่แสดงตอนพิมพ์/Export)</span>
                     </div>
                     <div x-show="viewExpenseModal.loadingAttachments" class="text-xs text-gray-400 py-3 text-center">
-                        กำลังโหลดรูปภาพแนบ...
+                        กำลังโหลดไฟล์แนบ...
                     </div>
                     <div x-show="!viewExpenseModal.loadingAttachments && viewExpenseModal.attachments && viewExpenseModal.attachments.length > 0"
                          class="grid grid-cols-3 sm:grid-cols-4 gap-3">
-                        <template x-for="(imgUrl, idx) in (viewExpenseModal.attachments || [])" :key="idx">
-                            <div class="aspect-square rounded-xl overflow-hidden border border-beige bg-white shadow-xs group cursor-zoom-in"
-                                 @click="expenseAttachmentLightbox = imgUrl">
-                                <img :src="imgUrl" class="w-full h-full object-cover group-hover:scale-105 transition duration-200" alt="รูปภาพแนบ">
+                        <template x-for="(att, idx) in (viewExpenseModal.attachments || [])" :key="idx">
+                            <div class="aspect-square rounded-xl overflow-hidden border border-beige bg-white shadow-xs group cursor-pointer"
+                                 @click="openAttachment(att)">
+                                <template x-if="isAttachmentImage(att)">
+                                    <img :src="getAttachmentUrl(att)" class="w-full h-full object-cover cursor-zoom-in group-hover:scale-105 transition duration-200" :alt="getAttachmentName(att)">
+                                </template>
+                                <template x-if="!isAttachmentImage(att)">
+                                    <div :title="getAttachmentName(att) + ' (คลิกเพื่อเปิด/ดาวน์โหลด)'"
+                                         class="w-full h-full p-2.5 flex flex-col items-center justify-center text-center hover:bg-cream/60 transition gap-1.5">
+                                        <span class="text-3xl" x-text="getAttachmentIcon(att)"></span>
+                                        <span class="text-[10px] font-semibold text-charcoal line-clamp-2 break-all leading-tight" x-text="getAttachmentName(att)"></span>
+                                        <span class="text-[9px] text-gold-dark font-bold">คลิกเพื่อเปิด ↗</span>
+                                    </div>
+                                </template>
                             </div>
                         </template>
                     </div>
@@ -5903,33 +5923,114 @@
                     }
                 },
 
+                isAttachmentImage(att) {
+                    if (!att) return false;
+                    if (typeof att === 'string') return att.startsWith('data:image/') || /\.(jpg|jpeg|png|webp|gif)(\?|$)/i.test(att);
+                    if (typeof att.is_image === 'boolean') return att.is_image;
+                    const u = att.url || '';
+                    return u.startsWith('data:image/') || (att.type || '').startsWith('image/');
+                },
+
+                getAttachmentUrl(att) {
+                    if (!att) return '';
+                    return typeof att === 'string' ? att : (att.url || '');
+                },
+
+                getAttachmentName(att) {
+                    if (!att) return 'ไฟล์แนบ';
+                    return typeof att === 'string' ? 'รูปภาพแนบ' : (att.name || 'ไฟล์แนบ');
+                },
+
+                getAttachmentIcon(att) {
+                    const name = (this.getAttachmentName(att) || '').toLowerCase();
+                    const url = (this.getAttachmentUrl(att) || '').toLowerCase();
+                    if (name.endsWith('.pdf') || url.startsWith('data:application/pdf')) return '📄';
+                    if (name.endsWith('.xlsx') || name.endsWith('.xls') || name.endsWith('.csv')) return '📊';
+                    if (name.endsWith('.doc') || name.endsWith('.docx')) return '📝';
+                    if (name.endsWith('.zip') || name.endsWith('.rar')) return '📦';
+                    return '📁';
+                },
+
+                openAttachment(att) {
+                    const url = this.getAttachmentUrl(att);
+                    if (!url) return;
+                    if (this.isAttachmentImage(att)) {
+                        this.expenseAttachmentLightbox = url;
+                        return;
+                    }
+                    const name = this.getAttachmentName(att);
+                    try {
+                        if (url.startsWith('data:')) {
+                            const parts = url.split(',');
+                            const mimeMatch = parts[0].match(/:(.*?);/);
+                            const mime = mimeMatch ? mimeMatch[1] : 'application/octet-stream';
+                            const binStr = atob(parts[1]);
+                            const bytes = new Uint8Array(binStr.length);
+                            for (let i = 0; i < binStr.length; i++) bytes[i] = binStr.charCodeAt(i);
+                            const blob = new Blob([bytes], { type: mime });
+                            const blobUrl = URL.createObjectURL(blob);
+                            if (mime === 'application/pdf' || mime.startsWith('text/')) {
+                                window.open(blobUrl, '_blank');
+                            } else {
+                                const a = document.createElement('a');
+                                a.href = blobUrl;
+                                a.download = name;
+                                document.body.appendChild(a);
+                                a.click();
+                                a.remove();
+                            }
+                            setTimeout(() => URL.revokeObjectURL(blobUrl), 60000);
+                        } else {
+                            window.open(url, '_blank');
+                        }
+                    } catch (e) {
+                        window.open(url, '_blank');
+                    }
+                },
+
                 async uploadExpenseAttachments(event) {
                     const files = Array.from(event.target.files || []);
                     if (!files.length) return;
                     this.uploadingExpenseAttachment = true;
+                    let uploadedCount = 0;
                     try {
                         if (!Array.isArray(this.expenseModal.attachments)) {
                             this.expenseModal.attachments = [];
                         }
                         for (const file of files) {
-                            const compressed = await compressImageBeforeUpload(file, 1400, 0.80);
+                            const isImg = (file.type && file.type.startsWith('image/')) || /\.(jpg|jpeg|png|webp|gif)$/i.test(file.name || '');
+                            let fileToUpload = file;
+                            if (isImg) {
+                                fileToUpload = await compressImageBeforeUpload(file, 1400, 0.80);
+                            } else if (file.size > 10 * 1024 * 1024) {
+                                alert(`ไฟล์ "${file.name}" มีขนาดใหญ่เกิน 10 MB`);
+                                continue;
+                            }
                             const formData = new FormData();
-                            formData.append('file', compressed);
+                            formData.append('file', fileToUpload);
                             const res = await fetch('/api/expenses/upload-attachment', {
                                 method: 'POST',
                                 body: formData
                             });
                             const data = await res.json();
                             if (res.ok && data.success && data.url) {
-                                this.expenseModal.attachments.push(data.url);
+                                this.expenseModal.attachments.push({
+                                    url: data.url,
+                                    name: data.filename || file.name || 'ไฟล์แนบ',
+                                    type: data.content_type || file.type || '',
+                                    is_image: Boolean(data.is_image)
+                                });
+                                uploadedCount++;
                             } else {
-                                alert(data.detail || 'ไม่สามารถอัปโหลดรูปภาพได้');
+                                alert(data.detail || `ไม่สามารถอัปโหลดไฟล์ "${file.name}" ได้`);
                             }
                         }
                         this.expenseModal.attachmentsLoaded = true;
-                        this.showToast(`แนบรูปภาพสำเร็จ (${files.length} รูป)`);
+                        if (uploadedCount > 0) {
+                            this.showToast(`แนบไฟล์สำเร็จ (${uploadedCount} ไฟล์)`);
+                        }
                     } catch (err) {
-                        alert('เกิดข้อผิดพลาดในการอัปโหลดรูปภาพ');
+                        alert('เกิดข้อผิดพลาดในการอัปโหลดไฟล์');
                     } finally {
                         this.uploadingExpenseAttachment = false;
                         event.target.value = '';

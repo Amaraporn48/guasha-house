@@ -3391,14 +3391,56 @@ def get_expense_attachments(exp_id: int, db: Session = Depends(get_db), current_
 
 @app.post("/api/expenses/upload-attachment")
 def upload_expense_attachment(file: UploadFile = File(...), current_user: User = Depends(get_current_user)):
-    ext = os.path.splitext(file.filename or "")[1].lower()
-    if ext not in [".jpg", ".jpeg", ".png", ".webp", ".gif"]:
-        raise HTTPException(status_code=400, detail="รูปแบบไฟล์ไม่รองรับ (รองรับเฉพาะ JPG, PNG, WEBP)")
+    orig_name = file.filename or "attachment"
+    ext = os.path.splitext(orig_name)[1].lower()
+    image_exts = {".jpg", ".jpeg", ".png", ".webp", ".gif"}
+    doc_mime_map = {
+        ".pdf": "application/pdf",
+        ".xlsx": "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+        ".xls": "application/vnd.ms-excel",
+        ".csv": "text/csv",
+        ".doc": "application/msword",
+        ".docx": "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+        ".ppt": "application/vnd.ms-powerpoint",
+        ".pptx": "application/vnd.openxmlformats-officedocument.presentationml.presentation",
+        ".txt": "text/plain",
+        ".zip": "application/zip",
+        ".rar": "application/x-rar-compressed",
+    }
+    if ext not in image_exts and ext not in doc_mime_map:
+        raise HTTPException(
+            status_code=400,
+            detail="รูปแบบไฟล์ไม่รองรับ (รองรับรูปภาพ JPG, PNG, WEBP, GIF และไฟล์ PDF, Excel, Word, CSV, TXT, ZIP)"
+        )
     try:
-        data_url = process_uploaded_image(file, max_dimension=1600, quality=82)
-        return {"success": True, "url": data_url, "filename": file.filename or "attachment.jpg"}
+        if ext in image_exts:
+            data_url = process_uploaded_image(file, max_dimension=1600, quality=82)
+            return {
+                "success": True,
+                "url": data_url,
+                "filename": orig_name,
+                "content_type": file.content_type or "image/jpeg",
+                "is_image": True
+            }
+        else:
+            file.file.seek(0)
+            content = file.file.read()
+            if len(content) > 10 * 1024 * 1024:
+                raise HTTPException(status_code=400, detail="ขนาดไฟล์ต้องไม่เกิน 10 MB ต่อไฟล์")
+            mime = doc_mime_map.get(ext) or file.content_type or "application/octet-stream"
+            b64 = base64.b64encode(content).decode("utf-8")
+            data_url = f"data:{mime};base64,{b64}"
+            return {
+                "success": True,
+                "url": data_url,
+                "filename": orig_name,
+                "content_type": mime,
+                "is_image": False
+            }
+    except HTTPException:
+        raise
     except Exception as err:
-        raise HTTPException(status_code=500, detail=f"เกิดข้อผิดพลาดในการอัปโหลดรูปภาพ: {err}")
+        raise HTTPException(status_code=500, detail=f"เกิดข้อผิดพลาดในการอัปโหลดไฟล์: {err}")
 
 @app.post("/api/expenses")
 def create_expense(exp_data: ExpenseCreateSchema, request: Request, db: Session = Depends(get_db), current_user: User = Depends(get_current_user)):
