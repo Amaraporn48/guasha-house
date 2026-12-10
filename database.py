@@ -184,6 +184,7 @@ class Expense(Base):
     amount = Column(Float, default=0.0) # จำนวนเงินสุทธิ (net_amount)
     net_amount = Column(Float, default=0.0) # จำนวนเงินสุทธิ
     payment_method = Column(String, default="transfer") # transfer (โอนเงิน) / cash (เงินสด)
+    attachments_json = Column(Text, nullable=True) # JSON array of attached image data URLs (internal only, hidden on print/export)
     note = Column(String, nullable=True) # หมายเหตุ
     created_at = Column(DateTime, default=datetime.datetime.utcnow)
 
@@ -246,7 +247,8 @@ def init_db():
         migrations = [
             "ALTER TABLE users ADD COLUMN IF NOT EXISTS token_version INTEGER DEFAULT 1;" if is_pg else "ALTER TABLE users ADD COLUMN token_version INTEGER DEFAULT 1;",
             "ALTER TABLE video_courses ADD COLUMN IF NOT EXISTS thumbnail_url VARCHAR;" if is_pg else "ALTER TABLE video_courses ADD COLUMN thumbnail_url VARCHAR;",
-            "ALTER TABLE expenses ADD COLUMN IF NOT EXISTS payment_method VARCHAR DEFAULT 'transfer';" if is_pg else "ALTER TABLE expenses ADD COLUMN payment_method VARCHAR DEFAULT 'transfer';"
+            "ALTER TABLE expenses ADD COLUMN IF NOT EXISTS payment_method VARCHAR DEFAULT 'transfer';" if is_pg else "ALTER TABLE expenses ADD COLUMN payment_method VARCHAR DEFAULT 'transfer';",
+            "ALTER TABLE expenses ADD COLUMN IF NOT EXISTS attachments_json TEXT;" if is_pg else "ALTER TABLE expenses ADD COLUMN attachments_json TEXT;"
         ]
         for cmd in migrations:
             try:

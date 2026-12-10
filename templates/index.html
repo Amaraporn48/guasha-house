@@ -2461,7 +2461,16 @@
                                                        x-model="selectedExpenseIds">
                                             </td>
                                             <td class="px-3 py-3 whitespace-nowrap">
-                                                <div class="font-bold font-mono text-charcoal text-xs" x-text="exp.voucher_number || ('PV-' + String(exp.id).padStart(4, '0'))"></div>
+                                                <div class="flex items-center gap-1.5">
+                                                    <span class="font-bold font-mono text-charcoal text-xs" x-text="exp.voucher_number || ('PV-' + String(exp.id).padStart(4, '0'))"></span>
+                                                    <span x-show="exp.attachment_count > 0"
+                                                          @click.stop="openViewExpenseModal(exp)"
+                                                          title="มีรูปภาพแนบ (คลิกเพื่อดู)"
+                                                          class="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded-full bg-gold/15 text-gold-dark border border-gold/30 text-[10px] font-bold cursor-pointer hover:bg-gold hover:text-white transition">
+                                                        <span>📎</span>
+                                                        <span x-text="exp.attachment_count"></span>
+                                                    </span>
+                                                </div>
                                                 <div class="text-[10px] text-gray-400" x-text="formatThaiDate(exp.date)"></div>
                                                 <div x-show="exp.payee_name || exp.pay_to" class="text-[11px] text-gray-500 font-medium truncate max-w-[140px] mt-0.5" x-text="'ผู้รับ: ' + (exp.pay_to || exp.payee_name)"></div>
                                             </td>
@@ -4048,6 +4057,45 @@
                             </div>
                         </div>
 
+                        <!-- Internal Image Attachments (Hidden on Print / Export) -->
+                        <div class="p-4 bg-cream/40 border border-dashed border-gold/50 rounded-xl space-y-3">
+                            <div class="flex items-center justify-between gap-2 flex-wrap">
+                                <div>
+                                    <h4 class="text-xs font-bold text-charcoal uppercase tracking-wider flex items-center gap-1.5">
+                                        <span>📎 แนบรูปภาพ / สลิป / ใบเสร็จ</span>
+                                        <span x-show="expenseModal.attachments && expenseModal.attachments.length"
+                                              class="bg-gold/20 text-gold-dark text-[10px] font-bold px-2 py-0.5 rounded-full"
+                                              x-text="(expenseModal.attachments || []).length + ' รูป'"></span>
+                                    </h4>
+                                    <p class="text-[10px] text-gray-400 mt-0.5">เก็บไว้ดูอ้างอิงภายในระบบเท่านั้น — จะไม่แสดงตอนพิมพ์ใบสำคัญจ่ายหรือ Export</p>
+                                </div>
+                                <label class="bg-charcoal hover:bg-gold-dark text-white text-xs font-semibold px-3.5 py-2 rounded-xl transition cursor-pointer flex items-center gap-1.5 shadow-xs"
+                                       :class="uploadingExpenseAttachment ? 'opacity-50 pointer-events-none' : ''">
+                                    <span x-text="uploadingExpenseAttachment ? '⏳ กำลังอัปโหลด...' : '📷 + เลือกรูปภาพ'"></span>
+                                    <input type="file" accept="image/*" multiple class="hidden" @change="uploadExpenseAttachments($event)">
+                                </label>
+                            </div>
+
+                            <div x-show="expenseModal.id && !expenseModal.attachmentsLoaded" class="text-[11px] text-gray-400 py-2 text-center">
+                                กำลังโหลดรูปภาพแนบ...
+                            </div>
+
+                            <div x-show="expenseModal.attachments && expenseModal.attachments.length > 0" class="grid grid-cols-3 sm:grid-cols-4 gap-2.5">
+                                <template x-for="(imgUrl, idx) in (expenseModal.attachments || [])" :key="idx">
+                                    <div class="relative group aspect-square rounded-xl overflow-hidden border border-beige bg-white shadow-xs">
+                                        <img :src="imgUrl" @click="expenseAttachmentLightbox = imgUrl"
+                                             class="w-full h-full object-cover cursor-zoom-in group-hover:scale-105 transition duration-200"
+                                             alt="รูปภาพแนบใบสำคัญจ่าย">
+                                        <button type="button" @click="removeExpenseAttachment(idx)"
+                                                title="ลบรูปภาพนี้"
+                                                class="absolute top-1 right-1 w-6 h-6 rounded-full bg-red-600/90 hover:bg-red-700 text-white text-xs font-bold flex items-center justify-center shadow cursor-pointer">
+                                            &times;
+                                        </button>
+                                    </div>
+                                </template>
+                            </div>
+                        </div>
+
                     </div>
 
                     <!-- Right Column: Live Payment Voucher A4 Preview (5 cols) -->
@@ -4257,6 +4305,32 @@
                         </div>
                     </div>
                 </div>
+
+                <!-- Internal Attachments Viewer (Not included on Print/Export) -->
+                <div x-show="viewExpenseModal.loadingAttachments || (viewExpenseModal.attachments && viewExpenseModal.attachments.length > 0)"
+                     class="bg-cream/40 border border-beige rounded-xl p-4 space-y-2.5">
+                    <div class="flex items-center justify-between">
+                        <span class="text-xs font-bold text-charcoal flex items-center gap-1.5">
+                            <span>📎 รูปภาพแนบ / สลิปอ้างอิง</span>
+                            <span x-show="viewExpenseModal.attachments && viewExpenseModal.attachments.length"
+                                  class="bg-gold/20 text-gold-dark text-[10px] font-bold px-2 py-0.5 rounded-full"
+                                  x-text="(viewExpenseModal.attachments || []).length + ' รูป'"></span>
+                        </span>
+                        <span class="text-[10px] text-gray-400">แสดงเฉพาะในระบบ (ไม่แสดงตอนพิมพ์/Export)</span>
+                    </div>
+                    <div x-show="viewExpenseModal.loadingAttachments" class="text-xs text-gray-400 py-3 text-center">
+                        กำลังโหลดรูปภาพแนบ...
+                    </div>
+                    <div x-show="!viewExpenseModal.loadingAttachments && viewExpenseModal.attachments && viewExpenseModal.attachments.length > 0"
+                         class="grid grid-cols-3 sm:grid-cols-4 gap-3">
+                        <template x-for="(imgUrl, idx) in (viewExpenseModal.attachments || [])" :key="idx">
+                            <div class="aspect-square rounded-xl overflow-hidden border border-beige bg-white shadow-xs group cursor-zoom-in"
+                                 @click="expenseAttachmentLightbox = imgUrl">
+                                <img :src="imgUrl" class="w-full h-full object-cover group-hover:scale-105 transition duration-200" alt="รูปภาพแนบ">
+                            </div>
+                        </template>
+                    </div>
+                </div>
             </div>
 
             <!-- Footer Action Buttons -->
@@ -4275,6 +4349,20 @@
                 </div>
             </div>
         </div>
+    </div>
+
+    <!-- Expense Attachment Lightbox -->
+    <div x-show="expenseAttachmentLightbox"
+         @click="expenseAttachmentLightbox = ''"
+         @keydown.escape.window="if (expenseAttachmentLightbox) expenseAttachmentLightbox = ''"
+         class="fixed inset-0 bg-black/80 backdrop-blur-xs flex items-center justify-center p-4 z-[80] no-print cursor-zoom-out"
+         x-transition
+         style="display: none;">
+        <button type="button" @click="expenseAttachmentLightbox = ''"
+                class="absolute top-4 right-5 w-10 h-10 rounded-full bg-white/15 hover:bg-white/30 text-white text-2xl font-bold flex items-center justify-center cursor-pointer">
+            &times;
+        </button>
+        <img :src="expenseAttachmentLightbox" @click.stop class="max-w-[92vw] max-h-[90vh] rounded-2xl shadow-2xl object-contain bg-white" alt="ภาพขยาย">
     </div>
 
     <!-- Expense Category Modal -->
@@ -4455,6 +4543,8 @@
                 savingBranch: false,
                 savingUser: false,
                 savingExpense: false,
+                uploadingExpenseAttachment: false,
+                expenseAttachmentLightbox: '',
                 savingRestock: false,
                 savingVideo: false,
                 fetchingThumb: false,
@@ -4534,7 +4624,7 @@
                     ctx: null,
                     points: []
                 },
-                expenseModal: { open: false, id: null, date: new Date().toISOString().substring(0, 10), category: '', description: '', amount: 0.0, payment_method: 'transfer' },
+                expenseModal: { open: false, id: null, date: new Date().toISOString().substring(0, 10), category: '', description: '', amount: 0.0, payment_method: 'transfer', attachments: [], attachmentsLoaded: true },
                 categoryModal: { open: false, name: '' },
                 savingCategory: false,
                 restockModal: { open: false, product_id: null, product_name: '', quantity: 10, unit_cost: '', cost_amount: '', date: new Date().toISOString().substring(0, 10) },
@@ -5749,6 +5839,8 @@
                         withholding_tax_amount: 0.0,
                         amount: 0.0,
                         payment_method: 'transfer',
+                        attachments: [],
+                        attachmentsLoaded: true,
                         note: ''
                     };
                     this.calculateExpenseTotals();
@@ -5788,9 +5880,65 @@
                         withholding_tax_amount: parseFloat(exp.withholding_tax_amount) || 0.0,
                         amount: parseFloat(exp.net_amount || exp.amount || 0),
                         payment_method: exp.payment_method || 'transfer',
+                        attachments: [],
+                        attachmentsLoaded: !(exp.attachment_count > 0),
                         note: exp.note || ''
                     };
                     this.calculateExpenseTotals();
+                    if (exp.id && exp.attachment_count > 0) {
+                        const targetId = exp.id;
+                        fetch(`/api/expenses/${targetId}/attachments`, { cache: 'no-store' })
+                            .then(res => res.json())
+                            .then(data => {
+                                if (this.expenseModal.id === targetId) {
+                                    this.expenseModal.attachments = Array.isArray(data.attachments) ? data.attachments : [];
+                                    this.expenseModal.attachmentsLoaded = true;
+                                }
+                            })
+                            .catch(() => {
+                                if (this.expenseModal.id === targetId) {
+                                    this.expenseModal.attachmentsLoaded = true;
+                                }
+                            });
+                    }
+                },
+
+                async uploadExpenseAttachments(event) {
+                    const files = Array.from(event.target.files || []);
+                    if (!files.length) return;
+                    this.uploadingExpenseAttachment = true;
+                    try {
+                        if (!Array.isArray(this.expenseModal.attachments)) {
+                            this.expenseModal.attachments = [];
+                        }
+                        for (const file of files) {
+                            const compressed = await compressImageBeforeUpload(file, 1400, 0.80);
+                            const formData = new FormData();
+                            formData.append('file', compressed);
+                            const res = await fetch('/api/expenses/upload-attachment', {
+                                method: 'POST',
+                                body: formData
+                            });
+                            const data = await res.json();
+                            if (res.ok && data.success && data.url) {
+                                this.expenseModal.attachments.push(data.url);
+                            } else {
+                                alert(data.detail || 'ไม่สามารถอัปโหลดรูปภาพได้');
+                            }
+                        }
+                        this.expenseModal.attachmentsLoaded = true;
+                        this.showToast(`แนบรูปภาพสำเร็จ (${files.length} รูป)`);
+                    } catch (err) {
+                        alert('เกิดข้อผิดพลาดในการอัปโหลดรูปภาพ');
+                    } finally {
+                        this.uploadingExpenseAttachment = false;
+                        event.target.value = '';
+                    }
+                },
+
+                removeExpenseAttachment(idx) {
+                    if (!Array.isArray(this.expenseModal.attachments)) return;
+                    this.expenseModal.attachments.splice(idx, 1);
                 },
 
                 saveExpenseFromModal() {
@@ -5825,6 +5973,9 @@
                         payment_method: this.expenseModal.payment_method || 'transfer',
                         note: this.expenseModal.note || ''
                     };
+                    if (!isEdit || this.expenseModal.attachmentsLoaded) {
+                        payload.attachments_json = JSON.stringify(this.expenseModal.attachments || []);
+                    }
 
                     fetch(url, {
                         method: method,
@@ -5860,17 +6011,37 @@
                 viewExpenseModal: {
                     open: false,
                     exp: null,
-                    items: []
+                    items: [],
+                    attachments: [],
+                    loadingAttachments: false
                 },
 
                 openViewExpenseModal(exp) {
                     this.viewExpenseModal.exp = exp;
+                    this.viewExpenseModal.attachments = [];
+                    this.viewExpenseModal.loadingAttachments = Boolean(exp && exp.attachment_count > 0);
                     try {
                         this.viewExpenseModal.items = JSON.parse(exp.items_json || '[]');
                     } catch(e) {
                         this.viewExpenseModal.items = [];
                     }
                     this.viewExpenseModal.open = true;
+                    if (exp && exp.id && exp.attachment_count > 0) {
+                        const targetId = exp.id;
+                        fetch(`/api/expenses/${targetId}/attachments`, { cache: 'no-store' })
+                            .then(res => res.json())
+                            .then(data => {
+                                if (this.viewExpenseModal.exp && this.viewExpenseModal.exp.id === targetId) {
+                                    this.viewExpenseModal.attachments = Array.isArray(data.attachments) ? data.attachments : [];
+                                }
+                            })
+                            .catch(() => {})
+                            .finally(() => {
+                                if (this.viewExpenseModal.exp && this.viewExpenseModal.exp.id === targetId) {
+                                    this.viewExpenseModal.loadingAttachments = false;
+                                }
+                            });
+                    }
                 },
 
                 printExpenseVoucher(expId) {

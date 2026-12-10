@@ -34,7 +34,8 @@ def safe_migrate_columns():
         "ALTER TABLE users ADD COLUMN IF NOT EXISTS signature_url TEXT;" if is_pg else "ALTER TABLE users ADD COLUMN signature_url TEXT;",
         "ALTER TABLE documents ADD COLUMN IF NOT EXISTS signature_url TEXT;" if is_pg else "ALTER TABLE documents ADD COLUMN signature_url TEXT;",
         "ALTER TABLE video_courses ADD COLUMN IF NOT EXISTS thumbnail_url VARCHAR;" if is_pg else "ALTER TABLE video_courses ADD COLUMN thumbnail_url VARCHAR;",
-        "ALTER TABLE expenses ADD COLUMN IF NOT EXISTS payment_method VARCHAR DEFAULT 'transfer';" if is_pg else "ALTER TABLE expenses ADD COLUMN payment_method VARCHAR DEFAULT 'transfer';"
+        "ALTER TABLE expenses ADD COLUMN IF NOT EXISTS payment_method VARCHAR DEFAULT 'transfer';" if is_pg else "ALTER TABLE expenses ADD COLUMN payment_method VARCHAR DEFAULT 'transfer';",
+        "ALTER TABLE expenses ADD COLUMN IF NOT EXISTS attachments_json TEXT;" if is_pg else "ALTER TABLE expenses ADD COLUMN attachments_json TEXT;"
     ]
     for sql in cols:
         try:
@@ -3134,6 +3135,7 @@ class ExpenseCreateSchema(BaseModel):
     amount: float
     net_amount: Optional[float] = 0.0
     payment_method: Optional[str] = "transfer"
+    attachments_json: Optional[str] = None
     note: Optional[str] = ""
 
 class ExpenseCategoryCreateSchema(BaseModel):
@@ -3336,7 +3338,67 @@ def delete_expense_category(category_name: str, db: Session = Depends(get_db), c
 @app.get("/api/expenses")
 def get_expenses(db: Session = Depends(get_db), current_user: User = Depends(get_current_user)):
     from database import Expense
-    return db.query(Expense).order_by(Expense.date.desc(), Expense.voucher_number.desc(), Expense.id.desc()).all()
+    rows = db.query(Expense).order_by(Expense.date.desc(), Expense.voucher_number.desc(), Expense.id.desc()).all()
+    result = []
+    for e in rows:
+        att_count = 0
+        raw_att = getattr(e, "attachments_json", None)
+        if raw_att:
+            try:
+                parsed = json.loads(raw_att)
+                if isinstance(parsed, list):
+                    att_count = len(parsed)
+            except Exception:
+                pass
+        result.append({
+            "id": e.id,
+            "voucher_number": e.voucher_number,
+            "date": e.date,
+            "category": e.category,
+            "pay_to": e.pay_to,
+            "address": e.address,
+            "tax_id": e.tax_id,
+            "description": e.description,
+            "items_json": e.items_json,
+            "subtotal": e.subtotal,
+            "withholding_tax_percent": e.withholding_tax_percent,
+            "withholding_tax_amount": e.withholding_tax_amount,
+            "amount": e.amount,
+            "net_amount": e.net_amount,
+            "payment_method": getattr(e, "payment_method", None) or "transfer",
+            "note": e.note,
+            "attachment_count": att_count,
+            "created_at": e.created_at
+        })
+    return result
+
+@app.get("/api/expenses/{exp_id}/attachments")
+def get_expense_attachments(exp_id: int, db: Session = Depends(get_db), current_user: User = Depends(get_current_user)):
+    from database import Expense
+    exp = db.query(Expense).filter(Expense.id == exp_id).first()
+    if not exp:
+        raise HTTPException(status_code=404, detail="ไม่พบรายการรายจ่าย")
+    attachments = []
+    raw_att = getattr(exp, "attachments_json", None)
+    if raw_att:
+        try:
+            parsed = json.loads(raw_att)
+            if isinstance(parsed, list):
+                attachments = parsed
+        except Exception:
+            pass
+    return {"attachments": attachments}
+
+@app.post("/api/expenses/upload-attachment")
+def upload_expense_attachment(file: UploadFile = File(...), current_user: User = Depends(get_current_user)):
+    ext = os.path.splitext(file.filename or "")[1].lower()
+    if ext not in [".jpg", ".jpeg", ".png", ".webp", ".gif"]:
+        raise HTTPException(status_code=400, detail="รูปแบบไฟล์ไม่รองรับ (รองรับเฉพาะ JPG, PNG, WEBP)")
+    try:
+        data_url = process_uploaded_image(file, max_dimension=1600, quality=82)
+        return {"success": True, "url": data_url, "filename": file.filename or "attachment.jpg"}
+    except Exception as err:
+        raise HTTPException(status_code=500, detail=f"เกิดข้อผิดพลาดในการอัปโหลดรูปภาพ: {err}")
 
 @app.post("/api/expenses")
 def create_expense(exp_data: ExpenseCreateSchema, request: Request, db: Session = Depends(get_db), current_user: User = Depends(get_current_user)):
@@ -3368,6 +3430,7 @@ def create_expense(exp_data: ExpenseCreateSchema, request: Request, db: Session 
         ("withholding_tax_amount", wht_amt),
         ("net_amount", net_amt),
         ("payment_method", exp_data.payment_method or "transfer"),
+        ("attachments_json", exp_data.attachments_json or "[]"),
         ("note", exp_data.note)
     ]:
         try:
@@ -3455,7 +3518,7 @@ def update_expense(exp_id: int, exp_data: ExpenseCreateSchema, request: Request,
         ("net_amount", net_amt),
         ("payment_method", exp_data.payment_method or "transfer"),
         ("note", exp_data.note)
-    ]:
+    ] + ([("attachments_json", exp_data.attachments_json)] if exp_data.attachments_json is not None else []):
         try:
             setattr(exp, attr, val)
         except Exception:
