@@ -763,51 +763,51 @@
                     </div>
 
                     <!-- Selected Customer Input fields (Editable snapshot) -->
-                    <div class="bg-sky-50/80 p-4 border-2 border-sky-200 rounded-xl space-y-3">
-                        <h4 class="text-xs font-bold tracking-wider text-sky-900 uppercase border-b border-sky-200 pb-2 flex items-center gap-1.5">
+                    <div class="bg-emerald-50/80 p-4 border-2 border-emerald-200 rounded-xl space-y-3">
+                        <h4 class="text-xs font-bold tracking-wider text-emerald-900 uppercase border-b border-emerald-200 pb-2 flex items-center gap-1.5">
                             <span>👤 รายละเอียดลูกค้า / Customer snapshot</span>
                         </h4>
                         
                         <div>
-                            <label class="block text-[10px] font-bold text-sky-800/70 uppercase tracking-wider mb-1">ชื่อลูกค้า / Customer Name</label>
+                            <label class="block text-[10px] font-bold text-emerald-800/70 uppercase tracking-wider mb-1">ชื่อลูกค้า / Customer Name</label>
                             <input type="text" x-model="docForm.customer_name" placeholder="ชื่อบุคคล หรือชื่อบริษัท"
-                                   class="w-full bg-white border border-sky-200 rounded-xl px-3 py-2 text-sm focus-gold">
+                                   class="w-full bg-white border border-emerald-200 rounded-xl px-3 py-2 text-sm focus-gold">
                         </div>
 
                         <div>
-                            <label class="block text-[10px] font-bold text-sky-800/70 uppercase tracking-wider mb-1">ที่อยู่ / Address</label>
+                            <label class="block text-[10px] font-bold text-emerald-800/70 uppercase tracking-wider mb-1">ที่อยู่ / Address</label>
                             <textarea x-model="docForm.customer_address" rows="2" placeholder="ที่อยู่สำหรับออกเอกสาร"
-                                      class="w-full bg-white border border-sky-200 rounded-xl px-3 py-2 text-sm focus-gold"></textarea>
+                                      class="w-full bg-white border border-emerald-200 rounded-xl px-3 py-2 text-sm focus-gold"></textarea>
                         </div>
 
                         <div class="grid grid-cols-2 gap-3">
                             <div>
-                                <label class="block text-[10px] font-bold text-sky-800/70 uppercase tracking-wider mb-1">เลขประจำตัวผู้เสียภาษี / Tax ID</label>
+                                <label class="block text-[10px] font-bold text-emerald-800/70 uppercase tracking-wider mb-1">เลขประจำตัวผู้เสียภาษี / Tax ID</label>
                                 <input type="text" x-model="docForm.customer_tax_id" placeholder="เลขผู้เสียภาษี 13 หลัก"
-                                       class="w-full bg-white border border-sky-200 rounded-xl px-3 py-2 text-sm focus-gold">
+                                       class="w-full bg-white border border-emerald-200 rounded-xl px-3 py-2 text-sm focus-gold">
                             </div>
                             <div>
-                                <label class="block text-[10px] font-bold text-sky-800/70 uppercase tracking-wider mb-1">เบอร์โทรศัพท์ / Phone</label>
+                                <label class="block text-[10px] font-bold text-emerald-800/70 uppercase tracking-wider mb-1">เบอร์โทรศัพท์ / Phone</label>
                                 <input type="text" x-model="docForm.customer_phone" placeholder="เบอร์ติดต่อ"
-                                       class="w-full bg-white border border-sky-200 rounded-xl px-3 py-2 text-sm focus-gold">
+                                       class="w-full bg-white border border-emerald-200 rounded-xl px-3 py-2 text-sm focus-gold">
                             </div>
                         </div>
                     </div>
 
                     <!-- Line Items Table -->
-                    <div class="p-4 bg-amber-50/70 border-2 border-amber-200 rounded-xl space-y-3">
-                        <div class="flex items-center justify-between border-b border-amber-200 pb-2">
-                            <h4 class="text-xs font-bold tracking-wider text-amber-900 uppercase flex items-center gap-1.5">
+                    <div class="p-4 bg-purple-50/70 border-2 border-purple-200 rounded-xl space-y-3">
+                        <div class="flex items-center justify-between border-b border-purple-200 pb-2">
+                            <h4 class="text-xs font-bold tracking-wider text-purple-900 uppercase flex items-center gap-1.5">
                                 <span>📦 รายการสินค้าและบริการ / Line Items</span>
                             </h4>
-                            <button @click="addProductLineItem()" class="text-xs font-bold text-amber-800 hover:text-charcoal uppercase bg-amber-100 hover:bg-amber-200 px-2.5 py-1 rounded-lg transition cursor-pointer">
+                            <button @click="addProductLineItem()" class="text-xs font-bold text-purple-800 hover:text-charcoal uppercase bg-purple-100 hover:bg-purple-200 px-2.5 py-1 rounded-lg transition cursor-pointer">
                                 + เพิ่มรายการ / Add Row
                             </button>
                         </div>
 
                         <div class="space-y-3 max-h-72 overflow-y-auto pr-1">
                             <template x-for="(item, index) in docForm.items" :key="item._uid || index">
-                                <div class="p-3 border border-amber-200/90 bg-white rounded-xl space-y-2 relative shadow-2xs">
+                                <div class="p-3 border border-purple-200/90 bg-white rounded-xl space-y-2 relative shadow-2xs">
                                     <button @click="removeProductLineItem(index)" class="absolute top-2 right-2 text-red-400 hover:text-red-600 text-sm font-bold">&times;</button>
                                     
                                     <div>
