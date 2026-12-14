@@ -1464,8 +1464,27 @@
                                     <th class="px-3 py-3.5 w-10 text-center">
                                         <input type="checkbox" :checked="isAllDocsSelected()" @change="toggleSelectAllDocs($event)" class="rounded border-gray-300 text-gold focus:ring-gold cursor-pointer w-4 h-4">
                                     </th>
-                                    <th class="px-3 py-3.5 whitespace-nowrap">เลขที่ / No.</th>
-                                    <th class="px-3 py-3.5 whitespace-nowrap">วันที่ / Date</th>
+                                    <th class="px-3 py-3.5 cursor-pointer select-none group hover:text-charcoal transition-colors whitespace-nowrap"
+                                        @click="toggleDocSort()"
+                                        :title="docSortOrder === 'desc' ? 'คลิกเพื่อเรียงจาก: เก่าไปใหม่ (ใบแรกมาก่อน)' : 'คลิกเพื่อเรียงจาก: ใหม่ไปเก่า (ใบล่าสุดมาก่อน)'">
+                                        <div class="inline-flex items-center gap-1.5">
+                                            <span>เลขที่ / No.</span>
+                                            <span class="inline-flex items-center justify-center px-1.5 py-0.5 rounded text-[11px] font-bold transition-all shadow-2xs"
+                                                  :class="docSortOrder === 'asc' ? 'bg-gold text-white' : 'bg-beige/80 text-gray-600 group-hover:bg-gold/20 group-hover:text-gold-dark'">
+                                                <span x-show="docSortOrder === 'desc'" class="inline-flex items-center gap-0.5">
+                                                    <span>↓</span>
+                                                    <span class="text-[9px] font-normal hidden sm:inline">ล่าสุด</span>
+                                                </span>
+                                                <span x-show="docSortOrder === 'asc'" class="inline-flex items-center gap-0.5">
+                                                    <span>↑</span>
+                                                    <span class="text-[9px] font-normal hidden sm:inline">ใบแรก</span>
+                                                </span>
+                                            </span>
+                                        </div>
+                                    </th>
+                                    <th class="px-3 py-3.5 cursor-pointer select-none hover:text-charcoal transition-colors whitespace-nowrap"
+                                        @click="toggleDocSort()"
+                                        title="คลิกเพื่อสลับการเรียงลำดับตามวันที่">วันที่ / Date</th>
                                     <th class="px-3 py-3.5">ลูกค้า / Customer</th>
                                     <th class="px-3 py-3.5">สินค้า / Items</th>
                                     <th class="px-3 py-3.5 text-right whitespace-nowrap">จำนวนเงิน / Total</th>
@@ -1475,7 +1494,7 @@
                                 </tr>
                             </thead>
                             <tbody>
-                                <template x-for="doc in documents" :key="doc.id">
+                                <template x-for="doc in sortedDocuments()" :key="doc.id">
                                     <tr class="border-b border-beige hover:bg-cream/50 transition">
                                         <td class="px-3 py-3.5 text-center">
                                             <input type="checkbox" :value="doc.id" x-model="selectedDocIds" class="rounded border-gray-300 text-gold focus:ring-gold cursor-pointer w-4 h-4">
@@ -4631,6 +4650,7 @@
                 expenseFilterCategory: 'ALL',
                 expenseFilterPayment: 'ALL',
                 expenseSortOrder: 'desc',
+                docSortOrder: 'desc',
                 selectedDocIds: [],
                 selectedExpenseIds: [],
                 docFilter: {
@@ -6342,6 +6362,32 @@
                 },
                 toggleExpenseSort() {
                     this.expenseSortOrder = this.expenseSortOrder === 'desc' ? 'asc' : 'desc';
+                },
+
+                toggleDocSort() {
+                    this.docSortOrder = this.docSortOrder === 'desc' ? 'asc' : 'desc';
+                },
+
+                sortedDocuments() {
+                    if (!this.documents || !this.documents.length) return [];
+                    const order = this.docSortOrder || 'desc';
+                    return [...this.documents].sort((a, b) => {
+                        const dateA = a.date || '';
+                        const dateB = b.date || '';
+                        let diff = 0;
+                        if (dateA !== dateB) {
+                            diff = dateA.localeCompare(dateB);
+                        } else {
+                            const nA = a.document_number || '';
+                            const nB = b.document_number || '';
+                            if (nA !== nB) {
+                                diff = nA.localeCompare(nB);
+                            } else {
+                                diff = (a.id || 0) - (b.id || 0);
+                            }
+                        }
+                        return order === 'desc' ? -diff : diff;
+                    });
                 },
                 filteredExpenses() {
                     if (!this.expenses) return [];
