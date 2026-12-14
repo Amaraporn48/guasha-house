@@ -1813,6 +1813,7 @@ def list_documents(
     customer_id: Optional[int] = None,
     payment_method: Optional[str] = None,
     ids: Optional[str] = None,
+    sort: Optional[str] = "desc",
     db: Session = Depends(get_db), 
     current_user: User = Depends(get_current_user)
 ):
@@ -2317,6 +2318,7 @@ def export_documents_summary_excel_endpoint(
     start_month: Optional[str] = None,
     end_month: Optional[str] = None,
     payment_method: Optional[str] = None,
+    sort: Optional[str] = "desc",
     db: Session = Depends(get_db),
     current_user: Optional[User] = Depends(get_current_user_from_cookie)
 ):
@@ -2377,7 +2379,7 @@ def export_documents_summary_excel_endpoint(
             pass
         return (0, d.id or 0)
 
-    docs.sort(key=doc_sort_key, reverse=True)
+    docs.sort(key=doc_sort_key, reverse=(sort != "asc"))
 
     subtitle_str = " | ".join(subtitle_parts)
     if subtitle_str:
@@ -3880,6 +3882,7 @@ def print_documents_summary_list(
     end_month: Optional[str] = None,
     payment_method: Optional[str] = None,
     ids: Optional[str] = None,
+    sort: Optional[str] = "desc",
     db: Session = Depends(get_db),
     current_user: Optional[User] = Depends(get_current_user_from_cookie)
 ):
@@ -3957,7 +3960,7 @@ def print_documents_summary_list(
                 return (prefix, int(m.group(1)))
             return (doc_num, 0)
             
-        raw_documents = sorted(raw_documents, key=doc_sort_key, reverse=True)
+        raw_documents = sorted(raw_documents, key=doc_sort_key, reverse=(sort != "asc"))
             
         # Format dates & build safe dictionary list
         months_th = ['ม.ค.', 'ก.พ.', 'มี.ค.', 'เม.ย.', 'พ.ค.', 'มิ.ย.', 'ก.ค.', 'ส.ค.', 'ก.ย.', 'ต.ค.', 'พ.ย.', 'ธ.ค.']
@@ -4066,6 +4069,8 @@ def print_expenses_summary_list(
     year: Optional[str] = None,
     month: Optional[str] = None,
     category: Optional[str] = None,
+    payment_method: Optional[str] = None,
+    sort: Optional[str] = "desc",
     db: Session = Depends(get_db),
     current_user: Optional[User] = Depends(get_current_user_from_cookie)
 ):
@@ -4093,10 +4098,17 @@ def print_expenses_summary_list(
                 
         if category and category.strip() and category != "ALL":
             stmt = stmt.filter(Expense.category == category.strip())
+
+        if payment_method and payment_method.strip() and payment_method != "ALL":
+            pm_val = payment_method.strip().lower()
+            if pm_val == "cash":
+                stmt = stmt.filter(Expense.payment_method == "cash")
+            elif pm_val == "transfer":
+                stmt = stmt.filter(or_(Expense.payment_method == "transfer", Expense.payment_method == None, Expense.payment_method == ""))
             
         raw_expenses = stmt.all()
         
-        # Sort expenses sequentially by voucher number (0001, 0002, 0003, ...)
+        # Sort expenses sequentially by voucher number
         import re
         def exp_sort_key(e):
             v_num = e.voucher_number or ""
@@ -4106,7 +4118,7 @@ def print_expenses_summary_list(
                 return (prefix, int(m.group(1)))
             return (e.date or "", e.id or 0)
             
-        raw_expenses = sorted(raw_expenses, key=exp_sort_key)
+        raw_expenses = sorted(raw_expenses, key=exp_sort_key, reverse=(sort != "asc"))
         
         months_th = ['ม.ค.', 'ก.พ.', 'มี.ค.', 'เม.ย.', 'พ.ค.', 'มิ.ย.', 'ก.ค.', 'ส.ค.', 'ก.ย.', 'ต.ค.', 'พ.ย.', 'ธ.ค.']
         exp_list = []

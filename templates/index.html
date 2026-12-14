@@ -6272,7 +6272,12 @@
                         alert('กรุณาเลือกรายการใบสำคัญจ่ายที่ต้องการพิมพ์อย่างน้อย 1 รายการ');
                         return;
                     }
-                    window.open(`/print/expenses/batch?ids=${this.selectedExpenseIds.join(',')}`, '_blank');
+                    const selectedSet = new Set(this.selectedExpenseIds.map(id => String(id)));
+                    const orderedIds = this.filteredExpenses()
+                        .filter(e => selectedSet.has(String(e.id)))
+                        .map(e => e.id);
+                    const finalIds = orderedIds.length > 0 ? orderedIds : this.selectedExpenseIds;
+                    window.open(`/print/expenses/batch?ids=${finalIds.join(',')}`, '_blank');
                 },
                 openAddCategoryModal() {
                     this.categoryModal = {
@@ -7493,13 +7498,23 @@
                         alert('กรุณาเลือกรายการใบเสร็จรับเงินที่ต้องการพิมพ์อย่างน้อย 1 รายการ');
                         return;
                     }
-                    window.open(`/print/documents/batch?ids=${this.selectedDocIds.join(',')}`, '_blank');
+                    const selectedSet = new Set(this.selectedDocIds.map(id => String(id)));
+                    const orderedIds = this.sortedDocuments()
+                        .filter(d => selectedSet.has(String(d.id)))
+                        .map(d => d.id);
+                    const finalIds = orderedIds.length > 0 ? orderedIds : this.selectedDocIds;
+                    window.open(`/print/documents/batch?ids=${finalIds.join(',')}`, '_blank');
                 },
 
                 printDocumentsSummary() {
                     const params = new URLSearchParams();
+                    params.set('sort', this.docSortOrder || 'desc');
                     if (this.selectedDocIds && this.selectedDocIds.length > 0) {
-                        params.set('ids', this.selectedDocIds.join(','));
+                        const selectedSet = new Set(this.selectedDocIds.map(id => String(id)));
+                        const orderedIds = this.sortedDocuments()
+                            .filter(d => selectedSet.has(String(d.id)))
+                            .map(d => d.id);
+                        params.set('ids', (orderedIds.length > 0 ? orderedIds : this.selectedDocIds).join(','));
                     } else {
                         if (this.docFilter.query) params.set('query', this.docFilter.query);
                         if (this.docFilter.year) params.set('year', this.docFilter.year);
@@ -7513,8 +7528,13 @@
 
                 exportDocumentsExcel() {
                     const params = new URLSearchParams();
+                    params.set('sort', this.docSortOrder || 'desc');
                     if (this.selectedDocIds && this.selectedDocIds.length > 0) {
-                        params.set('ids', this.selectedDocIds.join(','));
+                        const selectedSet = new Set(this.selectedDocIds.map(id => String(id)));
+                        const orderedIds = this.sortedDocuments()
+                            .filter(d => selectedSet.has(String(d.id)))
+                            .map(d => d.id);
+                        params.set('ids', (orderedIds.length > 0 ? orderedIds : this.selectedDocIds).join(','));
                     } else {
                         if (this.docFilter.query) params.set('query', this.docFilter.query);
                         if (this.docFilter.year) params.set('year', this.docFilter.year);
@@ -7560,7 +7580,9 @@
                     const params = new URLSearchParams({
                         year: this.expenseFilterYear || '',
                         month: this.expenseFilterMonth || '',
-                        category: this.expenseFilterCategory || ''
+                        category: this.expenseFilterCategory || '',
+                        payment_method: this.expenseFilterPayment || '',
+                        sort: this.expenseSortOrder || 'desc'
                     });
                     window.open(`/print/expenses/summary/list?${params.toString()}`, '_blank');
                 },
